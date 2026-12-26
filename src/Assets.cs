@@ -4,7 +4,7 @@ using System.Reflection;
 
 [assembly: AssemblyTitle("PoE2 Temple Overlay")]
 [assembly: AssemblyProduct("PoE2 Temple Overlay")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 namespace TempleOverlay
 {

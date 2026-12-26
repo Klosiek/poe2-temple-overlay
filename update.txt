@@ -1,0 +1,5 @@
+1.1.0
+949bc841a07d59a8dfcb21ae588f692fe9896b97d01936b21f5a69f85ea97811
+- Atziri rush places spare rooms next to the route to raise the temple level. You can turn this off in the tray menu.
+- Atziri rush shows the number of connected rooms and reminds you to check for monster level 81+ before Atziri.
+- New tray menu option: Check for updates.

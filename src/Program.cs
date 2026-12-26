@@ -47,13 +47,17 @@ namespace TempleOverlay
         public Overlay(string folder)
         {
             home = folder; painter = new Painter(null); vision = new Vision(null);
-            try { if (File.ReadAllText(ModeFile).Trim() == "2") mode = Mode.RawCurrency; } catch (IOException) { }
+            try { string[] s = File.ReadAllText(ModeFile).Trim().Split(','); if (s[0] == "2") mode = Mode.RawCurrency; Planner.FillRooms = s.Length < 2 || s[1] != "0"; } catch (IOException) { }
             FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; Text = "Temple Overlay";
             timer.Interval = 1500; timer.Tick += delegate { Scan(); };
             ContextMenuStrip menu = new ContextMenuStrip();
             menu.Items.Add("Console advice (Alt+F)", null, delegate { Toggle(View.Advice); });
             menu.Items.Add("Tree and master (Alt+G)", null, delegate { Toggle(View.Tree); });
             menu.Items.Add("Switch mode (Alt+T)", null, delegate { SwitchMode(); });
+            ToolStripMenuItem fill = new ToolStripMenuItem("Atziri rush: add rooms for temple level"); fill.Checked = Planner.FillRooms;
+            fill.Click += delegate { fill.Checked = Planner.FillRooms = !Planner.FillRooms; Save(); if (view == View.Advice && last != null) DrawAdvice(last); };
+            menu.Items.Add(fill);
+            menu.Items.Add("Check for updates (" + Updater.Current.ToString(3) + ")", null, delegate { Updater.Check(this, Close); });
             menu.Items.Add("Exit", null, delegate { Close(); });
             tray.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Information; tray.Text = "Temple Overlay"; tray.ContextMenuStrip = menu; tray.Visible = true;
         }
@@ -107,10 +111,15 @@ namespace TempleOverlay
         void SwitchMode()
         {
             mode = mode == Mode.AtziriRush ? Mode.RawCurrency : Mode.AtziriRush; shown = "";
-            try { Directory.CreateDirectory(home); File.WriteAllText(ModeFile, mode == Mode.AtziriRush ? "1" : "2"); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            Save();
             if (view == View.Tree) DrawTree();
             else if (view == View.Advice) { if (last != null) DrawAdvice(last); }
             else { area = GameArea(); Flash("Mode " + Painter.ModeName(mode), "Alt+F advice, Alt+G tree and master"); }
+        }
+
+        void Save()
+        {
+            try { Directory.CreateDirectory(home); File.WriteAllText(ModeFile, (mode == Mode.AtziriRush ? "1" : "2") + (Planner.FillRooms ? ",1" : ",0")); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
 
         static Rectangle GameArea()
@@ -189,13 +198,15 @@ namespace TempleOverlay
     static class Program
     {
         [STAThread]
-        static void Main()
+        static void Main(string[] args)
         {
             bool first;
             using (Mutex one = new Mutex(true, "TempleOverlay.Single", out first))
             {
+                if (!first && Array.IndexOf(args, "--updated") >= 0) // the previous version is still closing
+                    try { first = one.WaitOne(15000); } catch (AbandonedMutexException) { first = true; }
                 if (!first) { MessageBox.Show("Temple Overlay is already running. Its icon is in the system tray.", "Temple Overlay"); return; }
-                Native.SetProcessDPIAware(); Application.EnableVisualStyles();
+                Updater.CleanUp(); Native.SetProcessDPIAware(); Application.EnableVisualStyles();
                 Application.Run(new Overlay(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Poe2TempleOverlay")));
             }
         }

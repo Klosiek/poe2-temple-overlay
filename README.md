@@ -2,7 +2,7 @@
 
 An overlay for the Temple Console in Path of Exile 2 (version 1.0). It shows which room card to place where, what to do with your medallions, and which atlas tree and master to take.
 
-The program only reads the screen. It never clicks, sends no input to the game, and does not connect to the internet. It uses no AI.
+The program only reads the screen. It never clicks, sends no input to the game, and uses no AI. It connects to the internet only when you click **Check for updates**.
 
 ![Advice in raw currency mode](docs/mode-raw.jpg)
 
@@ -15,7 +15,7 @@ The program only reads the screen. It never clicks, sends no input to the game, 
 
 The file is not signed, so Windows SmartScreen may warn you. To run it anyway, click **More info**, then **Run anyway**. All the code is in the `src` folder, and you can [build the file yourself](#building-from-source).
 
-To update, exit the program, download the new file, and replace the old one.
+To update, right-click the tray icon and choose **Check for updates**. The program shows what is new, asks you, downloads the new version from this repository, and restarts. Version 1.0 has no such option, so download the file again.
 
 ## Hotkeys
 
@@ -42,7 +42,9 @@ After you kill the Architect, you get restricted room cards. They fit only on ti
 
 ### 1. Atziri rush
 
-Looks for the shortest way to the Architect, then to Royal Access and Atziri. It places as few rooms as possible, because every room costs time.
+Looks for the shortest way to the Architect, then to Royal Access and Atziri. Then it places spare rooms next to the route, because a player reports that more rooms raise the temple level. GGG's notes only say that the level depends on the maps your crystals come from. The box shows the number of connected rooms, so you can compare it with the monster level.
+
+More rooms take more time. To place as few as possible, right-click the tray icon and turn off **Atziri rush: add rooms for temple level**.
 
 ![Advice in Atziri rush mode](docs/mode-atziri.jpg)
 
@@ -82,6 +84,7 @@ The program reads the medallions in the panel on the right. The label says what 
 - It doesn't read the roman numerals for room tiers. It works tiers out from the connected rooms.
 - It doesn't read your crystal and medallion caps. Check them yourself before you use Xopec or Azcapa.
 - The bonus weights in mode 2 are assumptions, not GGG data. The room connection rules come from the [sulozor planner](https://sulozor.github.io/#/atziri-temple).
+- The console doesn't show the temple level, so the program can't read it. The goal of 81 for lineage gems is a player report, not GGG data.
 - HDR or exclusive fullscreen may give a black picture and no reading.
 - Room and tree images belong to Grinding Gear Games. This project is not affiliated with them.
 
@@ -92,6 +95,7 @@ The program reads the medallions in the panel on the right. The label says what 
 | "Temple Console not found" | Open the console, use Windowed Fullscreen, and turn HDR off. |
 | A hotkey does nothing | Another program may have taken it. Use the tray icon menu. |
 | Wrong card or tile | Move the mouse off the board. If that doesn't help, take a full-screen screenshot and open an issue. |
+| The update fails | Move the program to a folder you can write to, such as Desktop, or download the file again. |
 | "Temple Overlay is already running" | It is in the system tray. Exit it there before you start a new version. |
 
 ## Building from source

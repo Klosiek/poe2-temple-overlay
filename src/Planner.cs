@@ -20,6 +20,8 @@ namespace TempleOverlay
     class Planner
     {
         const int Beam = 40;
+        /// <summary>Atziri rush: also place spare rooms, because a player reports that more rooms raise the temple level.</summary>
+        public static bool FillRooms = true;
 
         class Node { public Board B; public int Used; public double S; public List<Move> M = new List<Move>(); }
 
@@ -83,8 +85,23 @@ namespace TempleOverlay
             int loops; bool[] linked = Reach(r.Board, out loops); bool cut = false;
             for (int i = 0; i < 81; i++) cut |= r.Board.Rooms[i] == Room.Path && !linked[i];
             TagMedals(r, plan, false);
+            if (mode == Mode.AtziriRush)
+            {
+                Board end = r.Board.Clone(); foreach (Move m in plan.Moves) Rules.Place(end, m.Cell, cards[m.Card].Room, cards[m.Card].Arms);
+                int now = RoomCount(r.Board), then = RoomCount(end);
+                plan.Goal += "   Rooms: " + now + (then != now ? " > " + then : "");
+                if (wantAtziri) plan.Note = (plan.Note == "" ? "Place the cards in numbered order" : plan.Note) + ". Lineage gems: check that monster level is 81+";
+            }
             if (cut) plan.Note = "Some paths do not reach the entrance. If a tooltip covers them, move the mouse away";
             return plan;
+        }
+
+        /// <summary>Connected rooms, without paths and boss rooms.</summary>
+        static int RoomCount(Board b)
+        {
+            int loops, n = 0; bool[] seen = Reach(b, out loops);
+            for (int i = 0; i < 81; i++) if (seen[i] && b.Rooms[i] > Room.Path && b.Rooms[i] != Room.Architect && b.Rooms[i] != Room.Atziri) n++;
+            return n;
         }
 
         /// <summary>Drops moves that the result does not need.</summary>
@@ -257,7 +274,7 @@ namespace TempleOverlay
             {
                 if (!seen[i]) continue;
                 // half of the rooms must be cleared to open a boss door, so rooms cost time
-                if (b.Rooms[i] == Room.Path) s -= 0.2; else if (b.Rooms[i] < Room.Vault) s -= 1.5; else if (b.Rooms[i] == Room.Vault) s -= 0.5;
+                if (b.Rooms[i] == Room.Path) s -= 0.2; else if (FillRooms && b.Rooms[i] <= Room.Vault) s += 1; else if (b.Rooms[i] < Room.Vault) s -= 1.5; else if (b.Rooms[i] == Room.Vault) s -= 0.5;
             }
             return s;
         }
