@@ -194,7 +194,11 @@ namespace TempleOverlay
             float a = atziri.Best(s, s.W / 2.0 + 259.5 * k, 297.5 * k, (int)(16 * k), out ax, out ay);
             if (a < 0.5f) return res;
             res.Found = true; res.Anchor = new PointF(ax, ay);
-            for (int i = 0; i < 81; i++) ReadCell(s, res, i);
+            Normalise(s, res.Anchor);
+            List<int> lit = new List<int>(); for (int i = 0; i < 81; i++) ReadCell(s, res, i, lit);
+            // while a path card is held over a green tile, the game draws it there with a green frame: it is not placed yet
+            if (lit.Count == 1 && lit[0] != Rules.Start && Array.IndexOf(res.Board.Green, true) >= 0) { int i = lit[0]; res.Board.Rooms[i] = Room.Empty; res.Board.Arms[i] = 0; res.Board.Green[i] = true; }
+            ReadEdges(s, res);
             ReadCards(s, res);
             ReadMedals(s, res);
             return res;
@@ -236,7 +240,7 @@ namespace TempleOverlay
             return score >= min ? best : Room.Empty;
         }
 
-        void ReadCell(Img s, Reading res, int i)
+        void ReadCell(Img s, Reading res, int i, List<int> lit)
         {
             PointF c = res.Cell(i); float score;
             Room r = Identify(s, c.X, c.Y, (int)(5 * k), 0.5f, out score);
@@ -248,11 +252,11 @@ namespace TempleOverlay
                 float[] e = s.Mean(c.X + Rules.DirX[d] * 20 * k, c.Y + Rules.DirY[d] * 17 * k, (int)(3 * k));
                 glow += (e[1] - e[2]) / 4 + Math.Min(0, e[1] - e[0]);
             }
-            if (glow > 6 && m[0] <= m[2] + 7) { res.Board.Green[i] = true; return; }
-            if (m[0] > m[2] + 7 && m[0] > 22)
+            if (glow > 6 && m[0] <= m[2] + 4.5) { res.Board.Green[i] = true; return; }
+            if (m[0] > m[2] + 4.5 && m[0] > 15)
             {
                 if (HasIcon(s, c.X, c.Y)) { res.Board.Rooms[i] = Room.Other; return; }
-                res.Board.Rooms[i] = Room.Path;
+                res.Board.Rooms[i] = Room.Path; if (glow > 6) lit.Add(i);
                 res.Board.Arms[i] = ReadArms(s, c.X, c.Y);
             }
         }
@@ -289,6 +293,60 @@ namespace TempleOverlay
                 if (best < floor * 1.5 + 4) arms |= 1 << d;
             }
             return arms;
+        }
+
+        /// <summary>
+        /// Reads which neighbours really join. A golden wall crosses the axis on the side that is closed: about 55 on the gold scale,
+        /// against about 15 for an open floor. Other values mean that a tooltip or a number covers the place.
+        /// </summary>
+        void ReadEdges(Img s, Reading res)
+        {
+            Board b = res.Board;
+            for (int i = 0; i < 81; i++)
+                for (int d = 0; d < 2; d++)
+                {
+                    int j = Rules.Step(i, d); if (j < 0 || b.Rooms[i] == Room.Empty || b.Rooms[j] == Room.Empty || b.Rooms[i] == Room.Path && b.Rooms[j] == Room.Path) continue;
+                    int near = Side(s, res.Cell(i), d, b.Rooms[i] == Room.Path), far = Side(s, res.Cell(j), d + 2, b.Rooms[j] == Room.Path);
+                    int e = near + far > 0 ? 1 : near + far < -1 ? -1 : 0; // one clear passage is enough, a wall must show on both tiles
+                    b.Edge[i * 4 + d] = e; b.Edge[j * 4 + d + 2] = e;
+                }
+        }
+
+        double WallAt(Img s, PointF c, int d)
+        {
+            double ux = Rules.DirX[d] * 0.759, uy = Rules.DirY[d] * 0.651, wall = 0;
+            for (double t = 20; t <= 32; t += 0.5)
+            {
+                double worst = 1e9;
+                for (int q = -2; q <= 2; q++) worst = Math.Min(worst, Gold(s.Mean(c.X + (ux * t + ux * q * 2.5) * k, c.Y + (uy * t - uy * q * 2.5) * k, k > 1.6 ? 1 : 0)));
+                wall = Math.Max(wall, worst);
+            }
+            return wall;
+        }
+
+        void Normalise(Img s, PointF c)
+        {
+            double[] w = { WallAt(s, c, 0), WallAt(s, c, 1), WallAt(s, c, 3) }; Array.Sort(w);
+            if (w[1] < 20 || w[1] > 130 || w[2] > w[0] * 1.4) return;
+            float g = (float)(57 / w[1]); for (int i = 0; i < s.P.Length; i++) s.P[i] *= g;
+        }
+
+        int Side(Img s, PointF c, int d, bool path)
+        {
+            double ux = Rules.DirX[d] * 0.759, uy = Rules.DirY[d] * 0.651, wx = Rules.DirX[d] * 0.759, wy = -Rules.DirY[d] * 0.651, wall = 0; bool text = false;
+            for (double t = path ? 9 : 20; t <= (path ? 32 : 36); t += 0.5)
+            {
+                double worst = 1e9;
+                for (int q = -2; q <= 2; q++) 
+                {
+                    float[] w = s.Mean(c.X + (ux * t + wx * q * (path ? 1.5 : 2.5)) * k, c.Y + (uy * t + wy * q * (path ? 1.5 : 2.5)) * k, k > 1.6 ? 1 : 0);
+                    if (w[1] > w[0] + 3 && w[2] > 60) text = true;
+                    worst = Math.Min(worst, w[1] > w[0] + 3 ? 0 : Gold(w)); // green is the frame of a highlighted tile, not a wall
+                }
+                wall = Math.Max(wall, worst);
+            }
+            float[] f = s.Mean(c.X + ux * 26 * k, c.Y + uy * 26 * k, (int)(3 * k)); double floor = f[0] - f[2]; // brown floor in the passage, not a tooltip
+            return wall < 30 && floor > 5 ? text ? 0 : 1 : wall > 40 && wall < 80 ? -1 : 0;
         }
 
         /// <summary>1 to 6 cards, evenly spaced and centred; the panel can be expanded or collapsed to one column.</summary>

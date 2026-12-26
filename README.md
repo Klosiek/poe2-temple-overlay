@@ -96,7 +96,16 @@ The program reads the medallions in the panel on the right. The label says what 
 - Don't cover the board with the mouse or a tooltip. The program sees covered tiles as empty.
 - It doesn't read the roman numerals for room tiers. It works tiers out from the connected rooms.
 - It doesn't read your crystal and medallion caps. Check them yourself before you use Xopec or Azcapa.
-- The bonus weights in mode 2 are assumptions, not GGG data. The room connection rules come from the [sulozor planner](https://sulozor.github.io/#/atziri-temple).
+- The bonus weights in mode 2 are assumptions, not GGG data.
+- What joins is read from the screen: the golden wall between two tiles means they don't join. For tiles that aren't placed yet, the overlay uses these rules. *Seen* means checked on game screenshots, *data* means taken from the room upgrade lists and planners.
+  - Two paths join when both have an opening on the shared side (seen).
+  - A path joins any room next to it (seen).
+  - The Architect's chamber and Royal Access join any room next to them (seen). The other reward vaults follow the same rule (data).
+  - Garrison joins Commander, Armoury (seen), Spymaster and Synthflesh (data).
+  - Legion Barracks joins Spymaster (seen) and Armoury (data). Transcendent Barracks joins Synthflesh (seen) and Commander (data).
+  - Smithy joins Armoury and Golem Works (seen). Alchemy Lab joins Armoury and Thaumaturge (data).
+  - Synthflesh joins Flesh Surgeon (data). Thaumaturge, Sacrificial, Corruption and Generator join each other, except Generator with Corruption (data).
+  - Sealed Vault joins only paths, the Architect and reward rooms (Royal Access seen, the rest data).
 - The destabilisation numbers are estimates from players and planners. GGG doesn't publish them.
 - Some special rooms, such as the Extraction Chamber, have no icon in the program. It treats them as rooms that join only paths and other special rooms.
 - The console doesn't show the temple level, so the program can't read it. See [Temple level 81](#temple-level-81).
@@ -120,6 +129,6 @@ Download the repository and run `build.bat`. It uses the C# compiler that ships 
 ## Testing the reader on a screenshot
 
 ```
-mcs -langversion:5 -r:System.Drawing.dll -out:test.exe src/Assets.cs src/Vision.cs src/Rules.cs src/Planner.cs test/Test.cs
+mcs -langversion:5 -r:System.Drawing.dll -out:test.exe src/Assets.cs src/Vision.cs src/Rules.cs src/Ways.cs src/Planner.cs src/TreePlan.cs test/Test.cs
 mono test.exe icons screenshot.png
 ```

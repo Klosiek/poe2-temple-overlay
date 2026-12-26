@@ -10,9 +10,10 @@ namespace TempleOverlay
         public Room[] Rooms = new Room[81];
         public int[] Arms = new int[81];
         public bool[] Green = new bool[81];
+        public int[] Edge = new int[81 * 4]; // what the screen shows between two tiles: 1 open, -1 wall, 0 not readable
         public Board Clone()
         {
-            Board b = new Board(); Rooms.CopyTo(b.Rooms, 0); Arms.CopyTo(b.Arms, 0); b.Green = Green; return b;
+            Board b = new Board(); Rooms.CopyTo(b.Rooms, 0); Arms.CopyTo(b.Arms, 0); b.Green = Green; b.Edge = Edge; return b;
         }
         public Room At(int i) { return Rooms[i]; }
     }
@@ -36,7 +37,7 @@ namespace TempleOverlay
             Drawable = l.ToArray();
             Link(Room.Garrison, Room.Commander, Room.Armoury, Room.Spymaster, Room.Synthflesh);
             Link(Room.Legion, Room.Armoury, Room.Spymaster);
-            Link(Room.Transcendent, Room.Commander, Room.Armoury, Room.Synthflesh);
+            Link(Room.Transcendent, Room.Commander, Room.Synthflesh);
             Link(Room.Armoury, Room.Smithy, Room.Alchemy);
             Link(Room.Smithy, Room.Golem);
             Link(Room.Generator, Room.Thaumaturge, Room.Sacrificial);
@@ -53,8 +54,6 @@ namespace TempleOverlay
         public static bool IsGarrison(Room r) { return r == Room.Garrison || r == Room.Transcendent || r == Room.Legion; }
         /// <summary>Rooms offered after the Architect; they go only on tiles picked by the game.</summary>
         public static bool IsRestricted(Room r) { return r >= Room.RoyalAccess && r <= Room.JiquaniVault; }
-
-        static bool IsSpecial(Room r) { return IsRestricted(r) || r == Room.Other; }
 
         public static int Step(int i, int d)
         {
@@ -74,10 +73,11 @@ namespace TempleOverlay
             int j = Step(i, d); if (j < 0) return false;
             Room p = b.Rooms[i], q = b.Rooms[j];
             if (p == Room.Empty || q == Room.Empty) return false;
+            if (b.Edge[i * 4 + d] != 0 && (p == Room.Path) == (q == Room.Path)) return b.Edge[i * 4 + d] > 0; // seen on the screen, stronger than any rule
             if (p == Room.Path && q == Room.Path) return (b.Arms[i] >> d & 1) == 1 && (b.Arms[j] >> ((d + 2) % 4) & 1) == 1;
             if (p == Room.Path || q == Room.Path || p == Room.Architect || q == Room.Architect) return true;
-            if (p == Room.RoyalAccess || q == Room.RoyalAccess) return true; // joins every room, seen in the game with four different ones
-            if (IsSpecial(p) && IsSpecial(q)) return true;
+            if (IsRestricted(p) || IsRestricted(q)) return true; // seen in the game for Royal Access with four different rooms
+            if (p == Room.Other && q == Room.Other) return true;
             return pair[(int)p, (int)q];
         }
 
@@ -95,6 +95,7 @@ namespace TempleOverlay
                 int j = Step(i, d); if (j < 0) continue;
                 Room n = b.Rooms[j];
                 if (n != a && !(a == Room.Garrison && IsGarrison(n))) continue;
+                if (r == Room.Armoury && n == Room.Transcendent || r == Room.Synthflesh && n == Room.Legion) continue; // these do not join
                 if (!Has(b, j, r)) return true;
             }
             return false;
@@ -145,7 +146,13 @@ namespace TempleOverlay
         public static void Transform(Board b)
         {
             for (int i = 0; i < 81; i++)
-                if (IsGarrison(b.Rooms[i])) b.Rooms[i] = Has(b, i, Room.Spymaster) ? Room.Legion : Has(b, i, Room.Synthflesh) ? Room.Transcendent : Room.Garrison;
+            {
+                if (!IsGarrison(b.Rooms[i])) continue;
+                Room now = Has(b, i, Room.Spymaster) ? Room.Legion : Has(b, i, Room.Synthflesh) ? Room.Transcendent : Room.Garrison;
+                if (now == b.Rooms[i]) continue;
+                b.Rooms[i] = now; b.Edge = (int[])b.Edge.Clone(); // the screen showed the walls of the old type
+                for (int d = 0; d < 4; d++) { int j = Step(i, d); if (j >= 0) { b.Edge[i * 4 + d] = 0; b.Edge[j * 4 + (d + 2) % 4] = 0; } }
+            }
         }
 
         public static int Place(Board b, int i, Room r, int arms)
