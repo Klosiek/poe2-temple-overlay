@@ -197,7 +197,7 @@ namespace TempleOverlay
             if (left > 0) to.Add(Tiles(left, wantAtziri ? "Royal Access" : "the Architect"));
             if (door > 0) to.Add(Tiles(door, "Atziri's door"));
             plan.Status = step + first + "KEEP BUILDING: " + string.Join(", ", to.ToArray());
-            plan.Note = "Dashed tiles still need a path. Run the temple, leave without clearing, and come back for new cards";
+            plan.Note = "Dashed tiles are still missing. Run the temple, leave without clearing, and come back for new cards";
         }
 
         static string Tiles(int n, string goal) { return n >= 99 ? "no free way to " + goal : n + (n == 1 ? " tile to " : " tiles to ") + goal; }

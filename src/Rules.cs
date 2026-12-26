@@ -76,6 +76,7 @@ namespace TempleOverlay
             if (p == Room.Empty || q == Room.Empty) return false;
             if (p == Room.Path && q == Room.Path) return (b.Arms[i] >> d & 1) == 1 && (b.Arms[j] >> ((d + 2) % 4) & 1) == 1;
             if (p == Room.Path || q == Room.Path || p == Room.Architect || q == Room.Architect) return true;
+            if (p == Room.RoyalAccess || q == Room.RoyalAccess) return true; // joins every room, seen in the game with four different ones
             if (IsSpecial(p) && IsSpecial(q)) return true;
             return pair[(int)p, (int)q];
         }

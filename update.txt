@@ -1,4 +1,3 @@
-1.3.3
-63331676785406f4cfe89e6c3dd56747e1b8faae4eaa04d8d88616204e358742
-- Alt+G now lists the conditions for temple level 81, and step 2 of Atziri rush shows a short reminder.
-- The lock medallion no longer goes on Royal Access, because the game doesn't allow it. In Atziri rush it goes on the tile at Atziri's door, right before a boss run.
+1.3.4
+177cb2eaedee920cfd1b01b3e1abe52030278c52c182a490f64a33d57ddd64d9
+- Royal Access joins every room, not only paths. When one tile is missing, the overlay now puts a room there and tells you to run the temple.
