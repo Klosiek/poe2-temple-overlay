@@ -61,6 +61,9 @@ namespace TempleOverlay
         public void Advice(Graphics g, int w, int h, Reading r, Plan plan, Mode mode)
         {
             Setup(g); double k = r.K; Status(g, w, h, plan, ModeName(mode) + "   " + plan.Goal, plan.Note == "" ? "Place the cards in numbered order" : plan.Note);
+            foreach (int i in plan.Route)
+                using (Pen e = new Pen(gold, (float)(2.5 * k))) { e.DashStyle = DashStyle.Dash; g.DrawPolygon(e, Diamond(r.Cell(i), k, 0.86)); }
+            if (plan.Target >= 0) using (Pen e = new Pen(gold, (float)(3 * k))) g.DrawPolygon(e, Diamond(r.Cell(plan.Target), k, 1.0));
             for (int n = 0; n < plan.Moves.Count; n++)
             {
                 Move m = plan.Moves[n]; Card card = plan.Cards[m.Card]; Color c = tint[n % tint.Length]; PointF p = r.Cell(m.Cell);

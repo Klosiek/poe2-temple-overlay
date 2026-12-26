@@ -39,13 +39,13 @@ While the advice is visible and the game is the active window, the game doesn't 
 
 The game asks you to place at least one card. If no card helps, the overlay marks the one that hurts least.
 
-After you kill the Architect, you get restricted room cards. They fit only on tiles the game chooses. Click the card marked "click this card", then press **F**, and the overlay marks the best green tile. In Atziri rush, Royal Access always goes first. When Atziri's icon on the board is in colour, the overlay treats her chamber as unlocked and tells you to run the temple as soon as the route reaches her door.
+After you kill the Architect, you get restricted room cards. They fit only on tiles the game chooses. Click the card marked "click this card", then press **F**, and the overlay marks the best green tile. In Atziri rush, Royal Access always goes first.
 
 ## Modes
 
 ### 1. Atziri rush
 
-Works in two steps. In step 1 it looks for the shortest way to the Architect, because killing him gives you the Royal Access Chamber. In step 2 it connects Royal Access and Atziri. When the way isn't ready, the box shows how many tiles are missing. Run the temple, leave without clearing, and come back for new cards. The mode aims to kill Atziri as often as possible, so it also counts destabilisation. Closing a temple removes the ends of branches, about 10% of the tiles, and about 30% after a boss. Spare tiles next to the route disappear first and protect it. The overlay places just enough of them to cover the loss after a boss, because more tiles would only add rooms to clear and to lose. The box shows this as **Buffer**.
+Works in two steps. In step 1 it looks for the shortest way to the Architect, because killing him gives you the Royal Access Chamber. In step 2 it connects both Atziri's door and the Royal Access Chamber, because completing Royal Access unlocks Atziri. It reaches the door first, since Royal Access destabilises once you can get to it. A gold frame marks the goal, and dashed tiles show the shortest way that still needs paths. When the way isn't ready, the box shows how many tiles are missing. Run the temple, leave without clearing, and come back for new cards. The mode aims to kill Atziri as often as possible, so it also counts destabilisation. Closing a temple removes the ends of branches, about 10% of the tiles, and about 30% after a boss. Spare tiles next to the route disappear first and protect it. The overlay places just enough of them to cover the loss after a boss, because more tiles would only add rooms to clear and to lose. The box shows this as **Buffer**.
 
 ![Advice in Atziri rush mode](docs/mode-atziri.jpg)
 

@@ -142,7 +142,6 @@ namespace TempleOverlay
         public bool Found;
         public double K;                       // screen height / 1080
         public PointF Anchor;                  // centre of Atziri's chamber
-        public bool AtziriOpen;                // her icon is in colour: the chamber is unlocked
         public Board Board = new Board();
         public List<Card> Cards = new List<Card>();
         public List<Medal> Medals = new List<Medal>();
@@ -194,7 +193,7 @@ namespace TempleOverlay
             int ax, ay;
             float a = atziri.Best(s, s.W / 2.0 + 259.5 * k, 297.5 * k, (int)(16 * k), out ax, out ay);
             if (a < 0.5f) return res;
-            res.Found = true; res.Anchor = new PointF(ax, ay); res.AtziriOpen = Colour(s, ax, ay) > 25;
+            res.Found = true; res.Anchor = new PointF(ax, ay);
             for (int i = 0; i < 81; i++) ReadCell(s, res, i);
             ReadCards(s, res);
             ReadMedals(s, res);
@@ -268,18 +267,6 @@ namespace TempleOverlay
                     float[] c = s.Mean(cx + x, cy + y, 0); double v = (c[0] + c[1] + c[2]) / 3; sum += v; square += v * v; n++;
                 }
             return Math.Sqrt(Math.Max(0, square / n - sum * sum / n / n)) > 26; // paths up to 19, icons from 33
-        }
-
-        /// <summary>Mean saturation around a point: 0 for a grey icon.</summary>
-        double Colour(Img s, double cx, double cy)
-        {
-            double sum = 0; int n = 0, r = (int)(11 * k);
-            for (int y = -r; y <= r; y += 2) for (int x = -r; x <= r; x += 2)
-                {
-                    if (x * x + y * y > r * r) continue;
-                    float[] c = s.Mean(cx + x, cy + y, 0); sum += Math.Max(c[0], Math.Max(c[1], c[2])) - Math.Min(c[0], Math.Min(c[1], c[2])); n++;
-                }
-            return sum / n;
         }
 
         static float Gold(float[] c) { return (c[0] + c[1]) / 2 - c[2] * 0.6f; }

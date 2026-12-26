@@ -20,18 +20,20 @@ namespace TempleOverlay
         public bool Forced; // nothing helps, but one card must be placed
         public int Pick = -1; // restricted card to click first: the game shows its tiles only after the click
         public bool Restricted;
+        public List<int> Route = new List<int>(); // empty tiles that still need a path
+        public int Target = -1;                   // the boss or Royal Access that the route leads to
         public double Before, After;
     }
 
     class Planner
     {
-        const int Beam = 40;
+        const int Beam = 200;
         // Destabilisation, share of the connected tiles that disappears. Estimates from players and planners, GGG gives no numbers.
         const double CloseLoss = 0.10, BossLoss = 0.30;
 
         class Node { public Board B; public int Used; public double S; public List<Move> M = new List<Move>(); }
 
-        readonly Mode mode; bool wantAtziri, open; int onTable;
+        readonly Mode mode; bool wantAtziri; int onTable;
 
         Planner(Mode m) { mode = m; }
 
@@ -39,7 +41,6 @@ namespace TempleOverlay
         {
             Planner p = new Planner(m);
             foreach (Room q in r.Board.Rooms) if (q == Room.RoyalAccess) p.wantAtziri = true;
-            p.open = r.AtziriOpen; p.wantAtziri |= p.open;
             return p.Search(r);
         }
 
@@ -103,8 +104,8 @@ namespace TempleOverlay
             return plan;
         }
 
-        /// <summary>The Architect, then Royal Access, and Atziri's door once her chamber is unlocked.</summary>
-        int Target(Board b) { return open ? Rules.Gate : Array.IndexOf(b.Rooms, wantAtziri ? Room.RoyalAccess : Room.Architect); }
+        /// <summary>First the Architect. Then Royal Access, because completing it unlocks Atziri's chamber.</summary>
+        int Target(Board b) { return Array.IndexOf(b.Rooms, wantAtziri ? Room.RoyalAccess : Room.Architect); }
 
         /// <summary>
         /// The game paints green the tiles allowed for the selected card or medallion. Finds that card by its tiles, so the plan
@@ -178,19 +179,40 @@ namespace TempleOverlay
             }
             bool[] seen = Reach(b, out loops); int[] dist = Distance(b); int target = Target(b);
             if (target < 0) { plan.Status = "ARCHITECT NOT FOUND ON THE BOARD"; return; }
-            int left = Missing(b, target, seen, dist); if (wantAtziri) left = Math.Max(left, Missing(b, Rules.Gate, seen, dist));
-            string boss = wantAtziri ? "ATZIRI" : "THE ARCHITECT", step = wantAtziri ? "STEP 2 OF 2: " : "STEP 1 OF 2: ";
-            plan.State = left == 0 && n == 0 ? State.Ready : State.Build;
-            if (left == 0) 
+            int left = Missing(b, target, seen, dist), door = wantAtziri ? Missing(b, Rules.Gate, seen, dist) : 0;
+            string step = wantAtziri ? "STEP 2 OF 2: " : "STEP 1 OF 2: "; plan.Target = target;
+            AddRoute(plan, b, target, seen, dist); if (wantAtziri) AddRoute(plan, b, Rules.Gate, seen, dist);
+            plan.State = left + door == 0 && n == 0 ? State.Ready : State.Build;
+            if (left + door == 0)
             {
-                plan.Status = step + first + "RUN AND KILL " + boss;
+                plan.Status = step + first + (wantAtziri ? "RUN: ROYAL ACCESS, THEN ATZIRI" : "RUN AND KILL THE ARCHITECT");
                 if (n > 0) return;
                 if (!wantAtziri) plan.Note = "The Architect gives Royal Access. Place it before you leave the temple console";
-                else plan.Note = "Kill only Atziri in this run. Lineage gems: check that monster level is 81+";
+                else plan.Note = "Complete Royal Access first, it unlocks Atziri. Lineage gems: check that monster level is 81+";
                 return;
             }
-            plan.Status = step + first + (left < 99 ? "KEEP BUILDING: " + left + (left == 1 ? " tile" : " tiles") + " to " : "KEEP BUILDING: no free way to ") + (wantAtziri ? "Atziri" : "the Architect");
-            plan.Note = "Not ready yet: run the temple, leave without clearing, and come back for new cards";
+            List<string> to = new List<string>();
+            if (left > 0) to.Add(Tiles(left, wantAtziri ? "Royal Access" : "the Architect"));
+            if (door > 0) to.Add(Tiles(door, "Atziri's door"));
+            plan.Status = step + first + "KEEP BUILDING: " + string.Join(", ", to.ToArray());
+            plan.Note = "Dashed tiles still need a path. Run the temple, leave without clearing, and come back for new cards";
+        }
+
+        static string Tiles(int n, string goal) { return n >= 99 ? "no free way to " + goal : n + (n == 1 ? " tile to " : " tiles to ") + goal; }
+
+        /// <summary>Adds the empty tiles of the shortest way to a target.</summary>
+        static void AddRoute(Plan plan, Board b, int target, bool[] seen, int[] dist)
+        {
+            int left = Missing(b, target, seen, dist); if (left == 0 || left >= 99) return;
+            int at = -1;
+            if (b.Rooms[target] == Room.Empty) at = target;
+            else for (int s = 0; s < 4 && at < 0; s++) { int j = Rules.Step(target, s); if (j >= 0 && b.Rooms[j] == Room.Empty && dist[j] == left) at = j; }
+            while (at >= 0)
+            {
+                if (!plan.Route.Contains(at)) plan.Route.Add(at);
+                int next = -1; if (dist[at] > 1) for (int s = 0; s < 4 && next < 0; s++) { int j = Rules.Step(at, s); if (j >= 0 && b.Rooms[j] == Room.Empty && dist[j] == dist[at] - 1) next = j; }
+                at = next;
+            }
         }
 
         /// <summary>Connected rooms, without paths and boss rooms.</summary>
@@ -358,8 +380,10 @@ namespace TempleOverlay
             int loops; bool[] seen = Reach(b, out loops); int[] dist = Distance(b); double s = 0;
             if (wantAtziri)
             {
-                if (!open) s -= 10 * Missing(b, Target(b), seen, dist);
-                s -= 10 * Missing(b, Rules.Gate, seen, dist);
+                int key = Target(b), toKey = Missing(b, key, seen, dist), toDoor = Missing(b, Rules.Gate, seen, dist), boss = Array.IndexOf(b.Rooms, Room.Architect);
+                s -= 10 * toKey + 10 * toDoor;
+                if (toKey == 0 && toDoor > 0) s -= 15; // Royal Access destabilises once accessible, so it must not be opened before the door is reached
+                if (boss >= 0 && seen[boss]) s -= 6;   // no need to open the second boss
             }
             else
             {

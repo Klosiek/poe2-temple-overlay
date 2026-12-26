@@ -1,5 +1,5 @@
-1.3.1
-cdc0f7323f98c87210c572840d8afa5847da6e68187d733651c7c91e7b2590a7
-- Fixed: a room without a known icon (such as the Extraction Chamber) was read as a path, so the overlay marked a tile that the game refuses.
-- The plan now follows the green tiles that the game shows for the selected card or medallion.
-- When Atziri's icon is in colour, the overlay treats her chamber as unlocked and leads you straight to her door.
+1.3.2
+ce28e86faf60f297fda5f5aa92de30b65e54beab63943e7b30b6a718106199a6
+- Step 2 names both goals: the Royal Access Chamber and Atziri's door. The overlay no longer says that Atziri is open because of her icon.
+- A gold frame marks the goal, and dashed tiles show the way that still needs paths.
+- It reaches Atziri's door first and Royal Access last, and avoids opening the Architect again.
