@@ -14,9 +14,9 @@ namespace TempleOverlay
         static readonly Color gold = Color.FromArgb(255, 205, 110), soft = Color.FromArgb(225, 220, 205), dim = Color.FromArgb(165, 160, 150), dark = Color.FromArgb(238, 14, 12, 10);
         readonly Bitmap tree;
 
-        public Painter(string iconDir) { tree = new Bitmap(Path.Combine(iconDir, "TREE.png")); }
+        public Painter(string iconDir) { tree = Assets.Load(iconDir, "TREE"); }
 
-        public static string ModeName(Mode m) { return m == Mode.AtziriRush ? "1. ATZIRI RUSH" : "2. RAW CURRENCY (po nerfie)"; }
+        public static string ModeName(Mode m) { return m == Mode.AtziriRush ? "1. ATZIRI RUSH" : "2. RAW CURRENCY (post-nerf)"; }
 
         static void Setup(Graphics g) { g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit; g.InterpolationMode = InterpolationMode.HighQualityBicubic; }
         static Font F(double px, bool bold) { return new Font("Segoe UI", (float)px, bold ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel); }
@@ -51,7 +51,7 @@ namespace TempleOverlay
 
         public void Advice(Graphics g, int w, int h, Reading r, Plan plan, Mode mode)
         {
-            Setup(g); double k = r.K; Message(g, w, h, ModeName(mode) + "   " + plan.Goal, plan.Note == "" ? "Stawiaj karty w kolejności numerów" : plan.Note);
+            Setup(g); double k = r.K; Message(g, w, h, ModeName(mode) + "   " + plan.Goal, plan.Note == "" ? "Place the cards in numbered order" : plan.Note);
             for (int n = 0; n < plan.Moves.Count; n++)
             {
                 Move m = plan.Moves[n]; Card card = plan.Cards[m.Card]; Color c = tint[n % tint.Length]; PointF p = r.Cell(m.Cell);
@@ -67,7 +67,7 @@ namespace TempleOverlay
             for (int i = 0; i < r.Cards.Count; i++)
             {
                 if (plan.Moves.Exists(delegate(Move m) { return m.Card == i; })) continue;
-                Card c = r.Cards[i]; string s = c.Room == Room.Empty ? "nie rozpoznano" : "pomiń"; double tw = Width(g, s, 15 * k, true);
+                Card c = r.Cards[i]; string s = c.Room == Room.Empty ? "not recognised" : "skip"; double tw = Width(g, s, 15 * k, true);
                 using (Brush b = new SolidBrush(dark)) g.FillRectangle(b, (float)(c.Pos.X - tw / 2 - 6 * k), (float)(c.Pos.Y + 22 * k), (float)(tw + 12 * k), (float)(22 * k));
                 Text(g, s, c.Pos.X - tw / 2, c.Pos.Y + 23 * k, 15 * k, true, dim);
             }
@@ -75,7 +75,7 @@ namespace TempleOverlay
             foreach (Medal m in r.Medals)
             {
                 if (m.Tag == "") continue;
-                Color c = m.Cell >= 0 || m.Tag.StartsWith("użyj") ? Color.White : dim; double tw = Width(g, m.Tag, 14 * k, true);
+                Color c = m.Cell >= 0 || m.Tag.StartsWith("use") ? Color.White : dim; double tw = Width(g, m.Tag, 14 * k, true);
                 using (Brush b = new SolidBrush(dark)) g.FillRectangle(b, (float)(m.Pos.X - tw / 2 - 5 * k), (float)(m.Pos.Y + 26 * k), (float)(tw + 10 * k), (float)(20 * k));
                 Text(g, m.Tag, m.Pos.X - tw / 2, m.Pos.Y + 27 * k, 14 * k, true, c);
                 if (m.Cell < 0) continue;
@@ -83,7 +83,7 @@ namespace TempleOverlay
                 using (Pen e = new Pen(c, (float)(3 * k))) { e.DashStyle = DashStyle.Dash; g.DrawPolygon(e, Diamond(p, k, 1.0)); }
                 Badge(g, p.X - 26 * k, p.Y - 20 * k, 13 * k, s, c); Badge(g, m.Pos.X - 34 * k, m.Pos.Y - 34 * k, 13 * k, s, c);
             }
-            string keys = "Alt+F ukryj   Alt+T zmień tryb   Alt+G drzewko i master"; double kw = Width(g, keys, 15 * k, false);
+            string keys = "Alt+F hide   Alt+T switch mode   Alt+G tree and master"; double kw = Width(g, keys, 15 * k, false);
             using (Brush b = new SolidBrush(dark)) g.FillRectangle(b, (float)((w - kw) / 2 - 8 * k), (float)(140 * k), (float)(kw + 16 * k), (float)(24 * k));
             Text(g, keys, (w - kw) / 2, 142 * k, 15 * k, false, dim);
         }
@@ -100,8 +100,8 @@ namespace TempleOverlay
             double full = tw + side + 60 * k, x = (w - full) / 2, y = (h - th - top - 40 * k) / 2;
             if (full > w) { double q = w / full * 0.98; k *= q; s = k; tw *= q; th *= q; side *= q; top *= q; full *= q; x = (w - full) / 2; y = (h - th - top - 40 * k) / 2; }
             Box(g, x, y, full, th + top + 40 * k);
-            Text(g, "Drzewko Temple 36/36, tryb " + ModeName(mode), x + 20 * k, y + 14 * k, 26 * k, true, gold);
-            string keys = "Alt+G zamknij   Alt+T zmień tryb"; Text(g, keys, x + full - 20 * k - Width(g, keys, 16 * k, false), y + 20 * k, 16 * k, false, dim);
+            Text(g, "Temple tree 36/36, mode " + ModeName(mode), x + 20 * k, y + 14 * k, 26 * k, true, gold);
+            string keys = "Alt+G close   Alt+T switch mode"; Text(g, keys, x + full - 20 * k - Width(g, keys, 16 * k, false), y + 20 * k, 16 * k, false, dim);
             double ox = x + 20 * k, oy = y + top;
             g.DrawImage(tree, new RectangleF((float)ox, (float)oy, (float)tw, (float)th), new RectangleF(0, 0, tree.Width, tree.Height), GraphicsUnit.Pixel);
             using (Pen p = new Pen(gold, (float)(7 * s)))
@@ -112,7 +112,7 @@ namespace TempleOverlay
                         g.DrawLine(p, (float)(a.X + (b.X - a.X) * ra), (float)(a.Y + (b.Y - a.Y) * ra), (float)(b.X + (a.X - b.X) * rb), (float)(b.Y + (a.Y - b.Y) * rb));
                     }
             List<string> order = TreePlan.Order(mode); double lx = ox + tw + 20 * k, ly = oy; int row = 0;
-            Text(g, "Kolejność punktów (zielone najpierw, pomarańczowe na końcu)", lx, ly, 18 * k, true, soft); ly += 30 * k;
+            Text(g, "Point order (green first, orange last)", lx, ly, 18 * k, true, soft); ly += 30 * k;
             for (int i = 0; i < order.Count; i++)
             {
                 TreePlan.Node n = TreePlan.Nodes[order[i]]; PointF a = At(n.Id, ox, oy, s); Color c = i < 8 ? tint[2] : n.Id == "32210" || n.Id == "1126" && mode == Mode.AtziriRush ? tint[4] : gold;

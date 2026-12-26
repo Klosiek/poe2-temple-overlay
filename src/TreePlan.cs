@@ -34,11 +34,11 @@ namespace TempleOverlay
                 string[] f = s.Split('|'); Node n = new Node(); n.Id = f[0]; n.Name = f[1]; n.X = int.Parse(f[2]); n.Y = int.Parse(f[3]);
                 n.Big = f[1] != ""; n.Next = f[4].Split(new char[] { ' ' }, StringSplitOptions.RemoveEmptyEntries); Nodes[n.Id] = n;
             }
-            why["63159"] = "+1 poziom temple"; why["20973"] = "Sacrificial Regalia ze skarbca Atziri"; why["6151"] = "wybierz TEMPLE CURRENCY";
-            why["13222"] = "15% szans na podwojenie waluty z temple"; why["40651"] = "więcej skrzyń i dropu w pokojach specjalnych"; why["56804"] = "2 pokoje specjalne po Architekcie";
-            why["50623"] = "35% więcej medalionów"; why["16211"] = "beacon korumpuje rzadkiego lub unikalnego potwora"; why["18154"] = "więcej potworów przy beaconach"; why["20160"] = "20% szans na unikalnego Vaala";
-            why["20479"] = "esencja na unikalnych z beaconów"; why["62606"] = "15% efektu pokoi z 4 sąsiadami"; why["14731"] = "10% efektu pokoi"; why["2270"] = "1% efektu za każdy typ pokoju";
-            why["9471"] = "pokoje do tieru 4"; why["1126"] = "medalion Zantipi do puli"; why["32210"] = "tylko po drodze, dokłada zbędne pokoje"; why["48293"] = "15% pokoi specjalnych nie znika";
+            why["63159"] = "+1 temple area level"; why["20973"] = "Sacrificial Regalia from Atziri's Vault"; why["6151"] = "choose TEMPLE CURRENCY";
+            why["13222"] = "15% chance to duplicate temple currency"; why["40651"] = "extra chests or drops in restricted rooms"; why["56804"] = "2 restricted rooms after the Architect";
+            why["50623"] = "35% more medallions"; why["16211"] = "beacons corrupt a rare or unique monster"; why["18154"] = "more monsters at beacons"; why["20160"] = "20% chance of a Vaal unique monster";
+            why["20479"] = "essence mod on beacon uniques"; why["62606"] = "15% effect of rooms with 4 neighbours"; why["14731"] = "10% room effect"; why["2270"] = "1% effect per different room";
+            why["9471"] = "rooms up to tier 4"; why["1126"] = "adds Zantipi's Medallion to the pool"; why["32210"] = "only on the way, adds clutter rooms"; why["48293"] = "15% of restricted rooms survive";
         }
 
         public static string Why(string id) { return why[id]; }
@@ -67,11 +67,11 @@ namespace TempleOverlay
         public static string[] MasterNodes(Mode m)
         {
             return new string[] {
-                "Unexpected Missions|skorumpowana mapa ma 1 dodatkowy mod",
-                "Partial Translations|0-40% mocniejsze mody tabletów",
-                "Long Days|20% więcej szans na dodatkową mechanikę",
-                m == Mode.AtziriRush ? "Untold Histories|35% więcej lineage supportów" : "Keen Appraisal|50% więcej przedmiotów Exceptional" };
+                "Unexpected Missions|corrupted waystones: 1 extra map modifier",
+                "Partial Translations|0-40% stronger tablet modifiers",
+                "Long Days|20% more chance of extra content",
+                m == Mode.AtziriRush ? "Untold Histories|35% more lineage supports" : "Keen Appraisal|50% more exceptional items" };
         }
-        public const string MasterNote = "Master działa na mapy, z których masz kryształy. Wpływ na samo temple jest niepotwierdzony.";
+        public const string MasterNote = "The master works on the maps that give you crystals. Its effect inside the temple is unconfirmed.";
     }
 }

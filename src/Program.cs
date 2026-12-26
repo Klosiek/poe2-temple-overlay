@@ -25,6 +25,7 @@ namespace TempleOverlay
         [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr w);
         [DllImport("user32.dll")] public static extern bool SetWindowDisplayAffinity(IntPtr w, uint a);
         [DllImport("user32.dll", SetLastError = true)] public static extern bool UpdateLayeredWindow(IntPtr w, IntPtr dst, ref XY pos, ref XY size, IntPtr src, ref XY from, int key, ref Blend b, int flags);
+        [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr w, IntPtr after, int x, int y, int cx, int cy, uint flags);
         [DllImport("user32.dll")] public static extern IntPtr GetDC(IntPtr w);
         [DllImport("user32.dll")] public static extern int ReleaseDC(IntPtr w, IntPtr dc);
         [DllImport("gdi32.dll")] public static extern IntPtr CreateCompatibleDC(IntPtr dc);
@@ -45,19 +46,19 @@ namespace TempleOverlay
 
         public Overlay(string folder)
         {
-            home = folder; string icons = Path.Combine(home, "icons"); painter = new Painter(icons); vision = new Vision(icons);
+            home = folder; painter = new Painter(null); vision = new Vision(null);
             try { if (File.ReadAllText(ModeFile).Trim() == "2") mode = Mode.RawCurrency; } catch (IOException) { }
             FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; Text = "Temple Overlay";
             timer.Interval = 1500; timer.Tick += delegate { Scan(); };
             ContextMenuStrip menu = new ContextMenuStrip();
-            menu.Items.Add("Rady na konsoli (Alt+F)", null, delegate { Toggle(View.Advice); });
-            menu.Items.Add("Drzewko i master (Alt+G)", null, delegate { Toggle(View.Tree); });
-            menu.Items.Add("Zmień tryb (Alt+T)", null, delegate { SwitchMode(); });
-            menu.Items.Add("Zamknij", null, delegate { Close(); });
-            tray.Icon = SystemIcons.Information; tray.Text = "Temple Overlay"; tray.ContextMenuStrip = menu; tray.Visible = true;
+            menu.Items.Add("Console advice (Alt+F)", null, delegate { Toggle(View.Advice); });
+            menu.Items.Add("Tree and master (Alt+G)", null, delegate { Toggle(View.Tree); });
+            menu.Items.Add("Switch mode (Alt+T)", null, delegate { SwitchMode(); });
+            menu.Items.Add("Exit", null, delegate { Close(); });
+            tray.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? SystemIcons.Information; tray.Text = "Temple Overlay"; tray.ContextMenuStrip = menu; tray.Visible = true;
         }
 
-        string ModeFile { get { return Path.Combine(home, "tryb.txt"); } }
+        string ModeFile { get { return Path.Combine(home, "mode.txt"); } }
 
         protected override CreateParams CreateParams
         {
@@ -74,8 +75,8 @@ namespace TempleOverlay
             if (!Native.RegisterHotKey(Handle, Tree, 0x4001, (uint)Keys.G)) taken += " Alt+G";
             if (!Native.RegisterHotKey(Handle, Switch, 0x4001, (uint)Keys.T)) taken += " Alt+T";
             Clear();
-            if (taken != "") tray.ShowBalloonTip(8000, "Temple Overlay", "Skrót zajęty przez inny program:" + taken + ". Użyj menu tej ikony.", ToolTipIcon.Warning);
-            else tray.ShowBalloonTip(5000, "Temple Overlay działa", "Alt+F rady, Alt+G drzewko, Alt+T tryb", ToolTipIcon.Info);
+            if (taken != "") tray.ShowBalloonTip(8000, "Temple Overlay", "Hotkey taken by another program:" + taken + ". Use this icon's menu.", ToolTipIcon.Warning);
+            else tray.ShowBalloonTip(5000, "Temple Overlay is running", "Alt+F advice, Alt+G tree, Alt+T mode", ToolTipIcon.Info);
         }
 
         protected override void OnFormClosed(FormClosedEventArgs e)
@@ -106,10 +107,10 @@ namespace TempleOverlay
         void SwitchMode()
         {
             mode = mode == Mode.AtziriRush ? Mode.RawCurrency : Mode.AtziriRush; shown = "";
-            try { File.WriteAllText(ModeFile, mode == Mode.AtziriRush ? "1" : "2"); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            try { Directory.CreateDirectory(home); File.WriteAllText(ModeFile, mode == Mode.AtziriRush ? "1" : "2"); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             if (view == View.Tree) DrawTree();
             else if (view == View.Advice) { if (last != null) DrawAdvice(last); }
-            else { area = GameArea(); Flash("Tryb " + Painter.ModeName(mode), "Alt+F rady, Alt+G drzewko i master"); }
+            else { area = GameArea(); Flash("Mode " + Painter.ModeName(mode), "Alt+F advice, Alt+G tree and master"); }
         }
 
         static Rectangle GameArea()
@@ -145,7 +146,7 @@ namespace TempleOverlay
             if (last != null && misses < 2) return; // one bad picture while the console animates
             bool wasOpen = last != null; view = View.None; timer.Stop(); last = null; shown = "";
             if (wasOpen) Clear();
-            else Flash(error == null ? "Nie widzę konsoli temple" : "Błąd odczytu ekranu", error == null ? "Otwórz Temple Console i naciśnij Alt+F. Gra ma być w oknie bez ramek" : error);
+            else Flash(error == null ? "Temple Console not found" : "Screen reading failed", error == null ? "Open the Temple Console and press Alt+F. Run the game in borderless windowed mode" : error);
         }
 
         void DrawAdvice(Reading r)
@@ -178,7 +179,7 @@ namespace TempleOverlay
                 {
                     Native.XY pos = new Native.XY(area.X, area.Y), size = new Native.XY(area.Width, area.Height), from = new Native.XY(0, 0);
                     Native.Blend blend = new Native.Blend(); blend.Alpha = 255; blend.Format = 1;
-                    Native.UpdateLayeredWindow(Handle, screen, ref pos, ref size, dc, ref from, 0, ref blend, 2);
+                    Native.UpdateLayeredWindow(Handle, screen, ref pos, ref size, dc, ref from, 0, ref blend, 2); Native.SetWindowPos(Handle, (IntPtr)(-1), 0, 0, 0, 0, 0x13); // topmost, no move, no resize, no focus
                 }
                 finally { Native.SelectObject(dc, old); Native.DeleteObject(bits); Native.DeleteDC(dc); Native.ReleaseDC(IntPtr.Zero, screen); }
             }
@@ -193,9 +194,9 @@ namespace TempleOverlay
             bool first;
             using (Mutex one = new Mutex(true, "TempleOverlay.Single", out first))
             {
-                if (!first) { MessageBox.Show("Temple Overlay już działa. Ikona jest przy zegarze.", "Temple Overlay"); return; }
+                if (!first) { MessageBox.Show("Temple Overlay is already running. Its icon is in the system tray.", "Temple Overlay"); return; }
                 Native.SetProcessDPIAware(); Application.EnableVisualStyles();
-                Application.Run(new Overlay(AppDomain.CurrentDomain.BaseDirectory));
+                Application.Run(new Overlay(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Poe2TempleOverlay")));
             }
         }
     }

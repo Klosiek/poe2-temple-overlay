@@ -43,8 +43,8 @@ namespace TempleOverlay
             bool restricted = false, access = false;
             foreach (Card c in cards) { restricted |= Rules.IsRestricted(c.Room); access |= c.Room == Room.RoyalAccess; }
             if (restricted) { PlanRestricted(r, plan, access); TagMedals(r, plan, true); return plan; }
-            if (mode == Mode.AtziriRush) plan.Goal = wantAtziri ? "Cel: Royal Access, potem Atziri" : "Cel: Architekt";
-            else plan.Goal = "Cel: bonusy do lootu, max 3 takie same pokoje";
+            if (mode == Mode.AtziriRush) plan.Goal = wantAtziri ? "Goal: Royal Access, then Atziri" : "Goal: Architect";
+            else plan.Goal = "Goal: loot bonuses, max 3 rooms of a kind";
 
             Node root = new Node(); root.B = r.Board.Clone(); root.S = Score(root.B); plan.Before = root.S;
             // with all six cards on the table the game shows "Place a Room" and does not start: one card has to go down
@@ -75,15 +75,15 @@ namespace TempleOverlay
                 level = next;
             }
             plan.Moves = best.M; plan.After = best.S; if (!plan.Forced) Prune(plan, r.Board, cards);
-            if (onTable == 0 && best.M.Count == 0) plan.Note = "Brak kart do położenia";
-            else if (best.M.Count == 0) plan.Note = "Żadna karta nie pomaga, kliknij Run Temple bez kładzenia";
-            else if (plan.Forced) plan.Note = "Żadna karta nie pomaga, ta szkodzi najmniej, a jedną trzeba położyć";
-            else if (best.M.Count < cards.Count) plan.Note = "Kart bez numeru nie kładź";
-            if (r.Has(MedalKind.Puhuarte) != null && onTable > 0 && (plan.Forced || best.M.Count == 0)) plan.Note = "Słabe karty. Użyj medalionu Puhuarte, żeby je przelosować";
+            if (onTable == 0 && best.M.Count == 0) plan.Note = "No cards to place";
+            else if (best.M.Count == 0) plan.Note = "No card helps, click Run Temple without placing any";
+            else if (plan.Forced) plan.Note = "No card helps, but one must be placed: this one hurts least";
+            else if (best.M.Count < cards.Count) plan.Note = "Do not place cards without a number";
+            if (r.Has(MedalKind.Puhuarte) != null && onTable > 0 && (plan.Forced || best.M.Count == 0)) plan.Note = "Weak cards. Use Puhuarte's Medallion to reroll them";
             int loops; bool[] linked = Reach(r.Board, out loops); bool cut = false;
             for (int i = 0; i < 81; i++) cut |= r.Board.Rooms[i] == Room.Path && !linked[i];
             TagMedals(r, plan, false);
-            if (cut) plan.Note = "Część ścieżek nie łączy się z wejściem. Jeśli zasłania je dymek, odsuń mysz";
+            if (cut) plan.Note = "Some paths do not reach the entrance. If a tooltip covers them, move the mouse away";
             return plan;
         }
 
@@ -123,7 +123,7 @@ namespace TempleOverlay
             bool locked = false, raised = false, swapped = false;
             foreach (Medal m in r.Medals)
             {
-                m.Tag = "zachowaj"; m.Cell = -1;
+                m.Tag = "keep"; m.Cell = -1;
                 switch (m.Kind)
                 {
                     case MedalKind.Uromoti:
@@ -133,7 +133,7 @@ namespace TempleOverlay
                     case MedalKind.Juatalotli:
                         if (locked) break;
                         m.Cell = raw ? First(b, Room.Spymaster, Room.Commander, Room.Legion) : First(b, Room.RoyalAccess);
-                        if (m.Cell >= 0) { m.Tag = "zablokuj"; locked = true; }
+                        if (m.Cell >= 0) { m.Tag = "lock"; locked = true; }
                         break;
                     case MedalKind.Quipolatl:
                         if (!raw || raised) break;
@@ -144,13 +144,13 @@ namespace TempleOverlay
                     case MedalKind.Hayoxi:
                         if (!raw || swapped) break;
                         m.Cell = First(b, Room.TabletVault, Room.JiquaniVault);
-                        if (m.Cell >= 0) { m.Tag = "przelosuj"; swapped = true; }
+                        if (m.Cell >= 0) { m.Tag = "reroll"; swapped = true; }
                         break;
-                    case MedalKind.Xopec: m.Tag = "gdy limit < 60"; break;
-                    case MedalKind.Azcapa: m.Tag = "gdy limit < 6"; break;
-                    case MedalKind.Estazunti: m.Tag = restricted ? "użyj teraz" : "po Architekcie"; break;
-                    case MedalKind.Puhuarte: if (!restricted && weak && r.Cards.Count > 0) m.Tag = "użyj teraz"; break;
-                    case MedalKind.Zantipi: if (raw) m.Tag = "użyj"; break;
+                    case MedalKind.Xopec: m.Tag = "if cap < 60"; break;
+                    case MedalKind.Azcapa: m.Tag = "if cap < 6"; break;
+                    case MedalKind.Estazunti: m.Tag = restricted ? "use now" : "after Architect"; break;
+                    case MedalKind.Puhuarte: if (!restricted && weak && r.Cards.Count > 0) m.Tag = "use now"; break;
+                    case MedalKind.Zantipi: if (raw) m.Tag = "use"; break;
                 }
             }
         }
@@ -165,7 +165,7 @@ namespace TempleOverlay
         // ---- rooms offered after killing the Architect ----
         void PlanRestricted(Reading r, Plan plan, bool access)
         {
-            plan.Goal = "Pokoje specjalne po Architekcie";
+            plan.Goal = "Restricted rooms after the Architect";
             int card = -1;
             Room[] order = { Room.RoyalAccess, Room.CurrencyVault, Room.GemVault, Room.UniqueVault, Room.JiquaniVault, Room.TabletVault };
             foreach (Room want in order) if (card < 0) for (int c = 0; c < r.Cards.Count; c++) if (r.Cards[c].Room == want && card < 0) card = c;
@@ -179,8 +179,8 @@ namespace TempleOverlay
                     if (v < best) { best = v; cell = i; }
                 }
             string name = Rules.Name(r.Cards[card].Room);
-            if (cell < 0) plan.Note = "Kliknij kartę " + name + ", a pokażę najlepsze zielone pole";
-            else { Move m = new Move(); m.Card = card; m.Cell = cell; plan.Moves.Add(m); plan.Note = "Pole jest dla karty " + name; }
+            if (cell < 0) plan.Note = "Click the " + name + " card to see the best green tile";
+            else { Move m = new Move(); m.Card = card; m.Cell = cell; plan.Moves.Add(m); plan.Note = "The marked tile is for " + name; }
         }
 
         // ---- shared graph helpers ----

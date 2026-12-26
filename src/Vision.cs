@@ -162,7 +162,7 @@ namespace TempleOverlay
 
         Img Load(string name, int size)
         {
-            using (Bitmap b = new Bitmap(Path.Combine(dir, name + ".png")))
+            using (Bitmap b = Assets.Load(dir, name))
             using (Bitmap r = new Bitmap(size, size, PixelFormat.Format32bppArgb))
             {
                 using (Graphics g = Graphics.FromImage(r))

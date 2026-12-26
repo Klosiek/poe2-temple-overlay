@@ -1,102 +1,106 @@
 # PoE2 Temple Overlay
 
-Nakładka na Temple Console w Path of Exile 2 (wersja 1.0). Pokazuje, którą kartę gdzie położyć, na czym użyć medalionów oraz jakie drzewko i mastera wziąć.
+An overlay for the Temple Console in Path of Exile 2 (version 1.0). It shows which room card to place where, what to do with your medallions, and which atlas tree and master to take.
 
-Program tylko czyta ekran. Niczego nie klika, nie wysyła do gry i nie łączy się z internetem. Nie używa AI.
+The program only reads the screen. It never clicks, sends no input to the game, and does not connect to the internet. It uses no AI.
 
-![Rady w trybie raw currency](docs/tryb-raw.jpg)
+![Advice in raw currency mode](docs/mode-raw.jpg)
 
-## Instalacja
+## Installation
 
-1. Kliknij **Code**, potem **Download ZIP**, i rozpakuj cały folder.
-2. W opcjach gry ustaw okno bez ramek (Windowed Fullscreen).
-3. Kliknij dwa razy `start.bat`. Plik buduje program kompilatorem wbudowanym w Windows i od razu go uruchamia. Nie trzeba nic instalować.
-4. Ikona programu pojawi się przy zegarze. Prawym przyciskiem otworzysz menu i zamkniesz program.
+1. Download [Poe2TempleOverlay.exe](https://github.com/Klosiek/poe2-temple-overlay/raw/main/Poe2TempleOverlay.exe). It is a single file, so you can keep it anywhere.
+2. Set the game to Windowed Fullscreen (borderless).
+3. Double-click the file. You don't need to install anything.
+4. An icon appears in the system tray. Right-click it to open the menu or exit.
 
-Windows może ostrzec przed plikiem pobranym z internetu. Cały kod jest w folderze `src`, więc możesz go najpierw przejrzeć.
+The file is not signed, so Windows SmartScreen may warn you. To run it anyway, click **More info**, then **Run anyway**. All the code is in the `src` folder, and you can [build the file yourself](#building-from-source).
 
-Aby zaktualizować program, zamknij go, pobierz nowy ZIP i uruchom `start.bat` z nowego folderu.
+To update, exit the program, download the new file, and replace the old one.
 
-## Skróty
+## Hotkeys
 
-| Skrót | Co robi |
+| Hotkey | Action |
 | --- | --- |
-| Alt+F | pokazuje lub ukrywa rady na konsoli |
-| Alt+G | pokazuje lub ukrywa drzewko 36/36 i mastera |
-| Alt+T | zmienia tryb: 1. Atziri rush, 2. raw currency |
+| Alt+F | Show or hide the advice on the console |
+| Alt+G | Show or hide the 36/36 atlas tree and the master |
+| Alt+T | Switch mode: 1. Atziri rush, 2. raw currency |
 
-## Jak korzystać
+## How to use it
 
-1. Otwórz Temple Console i naciśnij **Alt+F**.
-2. Sprawdź tryb w ramce na górze. Zmienisz go przez **Alt+T**.
-3. Znajdź kartę z numerem 1 i połóż ją na polu z numerem 1. Potem numer 2 i kolejne. Przy ścieżkach na polu widać kształt kafelka.
-4. Karty z napisem „pomiń” zostaw.
-5. Zabierz mysz z planszy. Po każdej położonej karcie rada odświeża się sama (Windows 10 2004 lub nowszy). Na starszym systemie naciśnij Alt+F dwa razy.
-6. Gdy nie ma już numerów, kliknij Run Temple.
+1. Open the Temple Console and press **Alt+F**.
+2. Check the mode in the box at the top. Press **Alt+T** to change it.
+3. Find the card with number 1 and place it on the tile with number 1. Continue with number 2 and so on. For paths, the tile also shows the shape.
+4. Leave the cards marked "skip".
+5. Move the mouse off the board. The advice refreshes after each card you place (Windows 10 2004 or newer). On older systems, press Alt+F twice.
+6. When no numbers are left, click Run Temple.
 
-Gra wymaga położenia co najmniej jednej karty. Jeśli żadna nie pomaga, nakładka wskaże tę, która szkodzi najmniej.
+The game asks you to place at least one card. If no card helps, the overlay marks the one that hurts least.
 
-Po zabiciu Architekta dostajesz karty pokoi specjalnych, które można kłaść tylko na polach wybranych przez grę. Kliknij wskazaną kartę, a nakładka zaznaczy najlepsze zielone pole.
+After you kill the Architect, you get restricted room cards. They fit only on tiles the game chooses. Click the card named in the box, and the overlay marks the best green tile.
 
-## Tryby
+## Modes
 
 ### 1. Atziri rush
 
-Szuka najkrótszej drogi do Architekta, a po nim do Royal Access i Atziri. Kładzie jak najmniej pokoi, bo każdy zabiera czas.
+Looks for the shortest way to the Architect, then to Royal Access and Atziri. It places as few rooms as possible, because every room costs time.
 
-![Rady w trybie Atziri rush](docs/tryb-atziri.jpg)
+![Advice in Atziri rush mode](docs/mode-atziri.jpg)
 
-### 2. Raw currency (po nerfie)
+### 2. Raw currency (post-nerf)
 
-Zbiera bonusy do lootu. Czwarty taki sam pokój daje połowę bonusu, piąty ćwierć, więc celem jest ok. 25 pokoi i najwyżej 3 jednego typu. Pętle są karane, bo według graczy przyspieszają destabilizację.
+Collects loot bonuses. The fourth room of a kind gives half the bonus and the fifth a quarter, so aim for about 25 rooms and at most 3 of a kind. Loops are penalised, because players report that they speed up destabilisation.
 
-## Drzewko i master
+## Atlas tree and master
 
-**Alt+G** pokazuje kolejność wszystkich 36 punktów dla wybranego trybu. Zielone bierz najpierw, pomarańczowe na końcu. W Atziri's Assets wybierz Temple Currency.
+**Alt+G** shows the order of all 36 points for the current mode. Take the green ones first and the orange ones last. In Atziri's Assets, choose Temple Currency.
 
-![Drzewko w trybie Atziri rush](docs/drzewko-atziri.jpg)
+![Tree in Atziri rush mode](docs/tree-atziri.jpg)
 
-![Drzewko w trybie raw currency](docs/drzewko-raw.jpg)
+![Tree in raw currency mode](docs/tree-raw.jpg)
 
-## Medaliony
+## Medallions
 
-Program czyta medaliony z panelu po prawej. Podpis mówi, co zrobić, a litera A, B lub C wskazuje pokój, na którym użyć medalionu.
+The program reads the medallions in the panel on the right. The label says what to do. A letter (A, B, C) marks the room to use the medallion on.
 
-![Rady dla medalionów](docs/medaliony.jpg)
+![Advice for medallions](docs/medallions.jpg)
 
-| Medalion | Działanie w grze | Rada |
+| Medallion | In-game effect | Advice |
 | --- | --- | --- |
-| Uromoti | dodaje pokój z obrazka | dostaje numer jak karta, gdy wyraźnie pomaga |
-| Juatalotli | chroni pokój przed następną destabilizacją | tryb 1: Royal Access, tryb 2: Spymaster, potem Commander lub Legion |
-| Quipolatl | +1 tier pokoju, nie sumuje się | tryb 2: pokój z największym zyskiem |
-| Puhuarte | losuje karty na nowo, bez kart specjalnych | gdy żadna karta nie pomaga |
-| Hayoxi | losuje na nowo pokój specjalny | tryb 2: Tablet Vault lub Jiquani's Vault |
-| Estazunti | dodatkowa karta specjalna po Architekcie | zaraz po zabiciu Architekta |
-| Zantipi | +1 losowy mod waystone'a na temple | tylko tryb 2 |
-| Xopec | +6 do limitu kryształów, do 60 | gdy limit jest niższy niż 60 |
-| Azcapa | +1 do limitu medalionów, do 6 | gdy limit jest niższy niż 6 |
+| Uromoti | Adds the room shown on it | Gets a number like a card when it clearly helps |
+| Juatalotli | Prevents the next destabilisation of a room | Mode 1: Royal Access. Mode 2: Spymaster, then Commander or Legion |
+| Quipolatl | +1 room tier, does not stack | Mode 2: the room that gains the most |
+| Puhuarte | Rerolls the room cards, except restricted ones | When no card helps |
+| Hayoxi | Rerolls a restricted room | Mode 2: Tablet Vault or Jiquani's Vault |
+| Estazunti | One more restricted card after the Architect | Right after the Architect dies |
+| Zantipi | +1 random waystone modifier on the temple | Mode 2 only |
+| Xopec | +6 crystal capacity, up to 60 | When your cap is below 60 |
+| Azcapa | +1 medallion capacity, up to 6 | When your cap is below 6 |
 
-## Ograniczenia
+## Limitations
 
-- Nie zasłaniaj planszy myszą ani dymkiem. Zasłonięte pola są dla programu puste.
-- Rzymskie cyfry tierów nie są czytane, tiery są liczone z połączeń pokoi.
-- Limitu kryształów i medalionów program nie czyta, sprawdź go sam przed użyciem Xopec i Azcapa.
-- Wagi bonusów w trybie 2 to założenie, a nie dane GGG. Zasady łączenia pokoi pochodzą z plannera sulozor.
-- Ekran w HDR lub na wyłączność może dać czarny obraz i brak odczytu.
-- Obrazki pokoi i drzewka należą do Grinding Gear Games.
+- Don't cover the board with the mouse or a tooltip. The program sees covered tiles as empty.
+- It doesn't read the roman numerals for room tiers. It works tiers out from the connected rooms.
+- It doesn't read your crystal and medallion caps. Check them yourself before you use Xopec or Azcapa.
+- The bonus weights in mode 2 are assumptions, not GGG data. The room connection rules come from the [sulozor planner](https://sulozor.github.io/#/atziri-temple).
+- HDR or exclusive fullscreen may give a black picture and no reading.
+- Room and tree images belong to Grinding Gear Games. This project is not affiliated with them.
 
-## Gdy coś nie działa
+## Troubleshooting
 
-| Objaw | Co zrobić |
+| Problem | Fix |
 | --- | --- |
-| „Nie widzę konsoli temple” | Otwórz konsolę, ustaw okno bez ramek i wyłącz HDR. |
-| Skrót nie reaguje | Inny program mógł go zająć. Użyj menu ikony przy zegarze. |
-| Zła karta lub pole | Zabierz mysz z planszy, a jeśli to nie pomoże, zrób screena całego ekranu. |
-| `start.bat` pisze, że nie udało się zbudować | Zamknij działającą nakładkę i spróbuj ponownie. |
+| "Temple Console not found" | Open the console, use Windowed Fullscreen, and turn HDR off. |
+| A hotkey does nothing | Another program may have taken it. Use the tray icon menu. |
+| Wrong card or tile | Move the mouse off the board. If that doesn't help, take a full-screen screenshot and open an issue. |
+| "Temple Overlay is already running" | It is in the system tray. Exit it there before you start a new version. |
 
-## Test odczytu na zrzucie
+## Building from source
+
+Download the repository and run `build.bat`. It uses the C# compiler that ships with Windows and creates `Poe2TempleOverlay.exe`.
+
+## Testing the reader on a screenshot
 
 ```
-mcs -langversion:5 -r:System.Drawing.dll -out:test.exe src/Vision.cs src/Rules.cs src/Planner.cs test/Test.cs
-mono test.exe icons zrzut.png
+mcs -langversion:5 -r:System.Drawing.dll -out:test.exe src/Assets.cs src/Vision.cs src/Rules.cs src/Planner.cs test/Test.cs
+mono test.exe icons screenshot.png
 ```

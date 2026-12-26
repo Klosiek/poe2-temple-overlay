@@ -26,7 +26,7 @@ namespace TempleOverlay
         public const int Gate = 4;     // tile next to Atziri's chamber
         public static readonly Room[] Drawable;
         static readonly string[] icon = { "", "", "G", "TB", "LB", "C", "A", "S", "D", "Y", "F", "X", "W", "L", "T", "R", "Z", "V", "AR", "RA", "V1", "V2", "V3", "V4", "V5", "AT" };
-        static readonly string[] name = { "?", "Path", "Garrison", "Transcendent", "Legion", "Commander", "Armoury", "Smithy", "Generator", "Synthflesh", "Flesh Surgeon", "Spymaster", "Golem Works", "Alchemy Lab", "Thaumaturge", "Corruption", "Sacrificial", "Sealed Vault", "Architekt", "Royal Access", "Kishara's Vault", "Tablet Vault", "Vault of Reverence", "Ancient Reliquary Vault", "Jiquani's Vault", "Atziri" };
+        static readonly string[] name = { "?", "Path", "Garrison", "Transcendent", "Legion", "Commander", "Armoury", "Smithy", "Generator", "Synthflesh", "Flesh Surgeon", "Spymaster", "Golem Works", "Alchemy Lab", "Thaumaturge", "Corruption", "Sacrificial", "Sealed Vault", "Architect", "Royal Access", "Kishara's Vault", "Tablet Vault", "Vault of Reverence", "Ancient Reliquary Vault", "Jiquani's Vault", "Atziri" };
         static readonly bool[,] pair = new bool[26, 26];
 
         static Rules()
