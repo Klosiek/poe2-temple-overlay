@@ -1,0 +1,351 @@
+using System;
+using System.Collections.Generic;
+
+namespace TempleOverlay
+{
+    enum Mode { AtziriRush, RawCurrency }
+
+    class Move { public int Card; public int Cell; } // cards after the last one on the table come from Uromoti's Medallions
+
+    class Plan
+    {
+        public List<Move> Moves = new List<Move>();
+        public List<Card> Cards;
+        public string Goal = "";
+        public string Note = "";
+        public bool Forced; // nothing helps, but one card must be placed
+        public double Before, After;
+    }
+
+    class Planner
+    {
+        const int Beam = 40;
+
+        class Node { public Board B; public int Used; public double S; public List<Move> M = new List<Move>(); }
+
+        readonly Mode mode; bool wantAtziri; int onTable;
+
+        Planner(Mode m) { mode = m; }
+
+        public static Plan Make(Reading r, Mode m)
+        {
+            Planner p = new Planner(m);
+            foreach (Room q in r.Board.Rooms) if (q == Room.RoyalAccess) p.wantAtziri = true;
+            return p.Search(r);
+        }
+
+        Plan Search(Reading r)
+        {
+            Plan plan = new Plan(); plan.Cards = new List<Card>(r.Cards); onTable = r.Cards.Count;
+            foreach (Medal m in r.Medals) if (m.Kind == MedalKind.Uromoti && m.Room != Room.Empty) { Card c = new Card(); c.Room = m.Room; c.Pos = m.Pos; plan.Cards.Add(c); }
+            List<Card> cards = plan.Cards;
+            if (r.Board.Rooms[Rules.Start] == Room.Empty) { r.Board.Rooms[Rules.Start] = Room.Path; r.Board.Arms[Rules.Start] = 15; } // the entrance tile is always there, a tooltip may hide it
+            bool restricted = false, access = false;
+            foreach (Card c in cards) { restricted |= Rules.IsRestricted(c.Room); access |= c.Room == Room.RoyalAccess; }
+            if (restricted) { PlanRestricted(r, plan, access); TagMedals(r, plan, true); return plan; }
+            if (mode == Mode.AtziriRush) plan.Goal = wantAtziri ? "Cel: Royal Access, potem Atziri" : "Cel: Architekt";
+            else plan.Goal = "Cel: bonusy do lootu, max 3 takie same pokoje";
+
+            Node root = new Node(); root.B = r.Board.Clone(); root.S = Score(root.B); plan.Before = root.S;
+            // with all six cards on the table the game shows "Place a Room" and does not start: one card has to go down
+            bool forced = onTable == 6; Node best = root; List<Node> level = new List<Node>(); level.Add(root);
+            for (int step = 0; step < cards.Count; step++)
+            {
+                List<Node> next = new List<Node>(); HashSet<string> seen = new HashSet<string>();
+                foreach (Node n in level)
+                    for (int c = 0; c < cards.Count; c++)
+                    {
+                        if ((n.Used >> c & 1) == 1 || cards[c].Room == Room.Empty) continue;
+                        bool twin = false; // identical earlier card not used yet: same result
+                        for (int e = 0; e < c; e++) twin |= (n.Used >> e & 1) == 0 && cards[e].Room == cards[c].Room && cards[e].Arms == cards[c].Arms;
+                        if (twin) continue;
+                        for (int i = 0; i < 81; i++)
+                        {
+                            if (!Rules.CanPlace(n.B, i, cards[c].Room, cards[c].Arms)) continue;
+                            Board b = n.B.Clone(); Rules.Place(b, i, cards[c].Room, cards[c].Arms);
+                            string key = Key(b, n.Used | 1 << c); if (!seen.Add(key)) continue;
+                            Node k = new Node(); k.B = b; k.Used = n.Used | 1 << c; k.S = Score(b) - MedalCost(k.Used); k.M.AddRange(n.M);
+                            Move mv = new Move(); mv.Card = c; mv.Cell = i; k.M.Add(mv); next.Add(k);
+                        }
+                    }
+                if (next.Count == 0) break;
+                next.Sort(delegate(Node a, Node b) { return b.S.CompareTo(a.S); });
+                if (next.Count > Beam) next.RemoveRange(Beam, next.Count - Beam);
+                if (next[0].S > best.S + 1e-6 || forced && step == 0) { plan.Forced = next[0].S <= root.S + 1e-6; best = next[0]; }
+                level = next;
+            }
+            plan.Moves = best.M; plan.After = best.S; if (!plan.Forced) Prune(plan, r.Board, cards);
+            if (onTable == 0 && best.M.Count == 0) plan.Note = "Brak kart do położenia";
+            else if (best.M.Count == 0) plan.Note = "Żadna karta nie pomaga, kliknij Run Temple bez kładzenia";
+            else if (plan.Forced) plan.Note = "Żadna karta nie pomaga, ta szkodzi najmniej, a jedną trzeba położyć";
+            else if (best.M.Count < cards.Count) plan.Note = "Kart bez numeru nie kładź";
+            if (r.Has(MedalKind.Puhuarte) != null && onTable > 0 && (plan.Forced || best.M.Count == 0)) plan.Note = "Słabe karty. Użyj medalionu Puhuarte, żeby je przelosować";
+            int loops; bool[] linked = Reach(r.Board, out loops); bool cut = false;
+            for (int i = 0; i < 81; i++) cut |= r.Board.Rooms[i] == Room.Path && !linked[i];
+            TagMedals(r, plan, false);
+            if (cut) plan.Note = "Część ścieżek nie łączy się z wejściem. Jeśli zasłania je dymek, odsuń mysz";
+            return plan;
+        }
+
+        /// <summary>Drops moves that the result does not need.</summary>
+        void Prune(Plan plan, Board start, List<Card> cards)
+        {
+            for (int skip = plan.Moves.Count - 1; skip >= 0; skip--)
+            {
+                List<Move> rest = new List<Move>(plan.Moves); rest.RemoveAt(skip);
+                Board b = start.Clone(); bool ok = true;
+                foreach (Move m in rest)
+                {
+                    Card c = cards[m.Card];
+                    if (!Rules.CanPlace(b, m.Cell, c.Room, c.Arms)) { ok = false; break; }
+                    Rules.Place(b, m.Cell, c.Room, c.Arms);
+                }
+                if (!ok) continue;
+                int used = 0; foreach (Move m in rest) used |= 1 << m.Card;
+                double s = Score(b) - MedalCost(used); if (s >= plan.After - 1e-6) { plan.Moves = rest; plan.After = s; }
+            }
+        }
+
+        /// <summary>A medallion room is kept for later unless it clearly pays.</summary>
+        double MedalCost(int used) { double c = 0; for (int i = onTable; used >> i != 0; i++) if ((used >> i & 1) == 1) c += 3; return c; }
+
+        static int First(Board b, params Room[] wanted)
+        {
+            foreach (Room w in wanted) { int i = Array.IndexOf(b.Rooms, w); if (i >= 0) return i; }
+            return -1;
+        }
+
+        /// <summary>What to do with each medallion in the panel on the right.</summary>
+        void TagMedals(Reading r, Plan plan, bool restricted)
+        {
+            Board b = r.Board.Clone(); bool raw = mode == Mode.RawCurrency, weak = plan.Forced || plan.Moves.Count == 0; int card = r.Cards.Count;
+            foreach (Move m in plan.Moves) Rules.Place(b, m.Cell, plan.Cards[m.Card].Room, plan.Cards[m.Card].Arms);
+            bool locked = false, raised = false, swapped = false;
+            foreach (Medal m in r.Medals)
+            {
+                m.Tag = "zachowaj"; m.Cell = -1;
+                switch (m.Kind)
+                {
+                    case MedalKind.Uromoti:
+                        if (m.Room == Room.Empty) break;
+                        int mine = card++; if (plan.Moves.Exists(delegate(Move q) { return q.Card == mine; })) m.Tag = "";
+                        break;
+                    case MedalKind.Juatalotli:
+                        if (locked) break;
+                        m.Cell = raw ? First(b, Room.Spymaster, Room.Commander, Room.Legion) : First(b, Room.RoyalAccess);
+                        if (m.Cell >= 0) { m.Tag = "zablokuj"; locked = true; }
+                        break;
+                    case MedalKind.Quipolatl:
+                        if (!raw || raised) break;
+                        double now = Raw(b, -1), best = now + 1;
+                        for (int i = 0; i < 81; i++) { if (b.Rooms[i] < Room.Garrison || b.Rooms[i] >= Room.Vault) continue; double v = Raw(b, i); if (v > best) { best = v; m.Cell = i; } }
+                        if (m.Cell >= 0) { m.Tag = "+1 tier"; raised = true; }
+                        break;
+                    case MedalKind.Hayoxi:
+                        if (!raw || swapped) break;
+                        m.Cell = First(b, Room.TabletVault, Room.JiquaniVault);
+                        if (m.Cell >= 0) { m.Tag = "przelosuj"; swapped = true; }
+                        break;
+                    case MedalKind.Xopec: m.Tag = "gdy limit < 60"; break;
+                    case MedalKind.Azcapa: m.Tag = "gdy limit < 6"; break;
+                    case MedalKind.Estazunti: m.Tag = restricted ? "użyj teraz" : "po Architekcie"; break;
+                    case MedalKind.Puhuarte: if (!restricted && weak && r.Cards.Count > 0) m.Tag = "użyj teraz"; break;
+                    case MedalKind.Zantipi: if (raw) m.Tag = "użyj"; break;
+                }
+            }
+        }
+
+        static string Key(Board b, int used)
+        {
+            char[] k = new char[82]; k[81] = (char)used;
+            for (int i = 0; i < 81; i++) k[i] = (char)((int)b.Rooms[i] * 16 + b.Arms[i] + 1);
+            return new string(k);
+        }
+
+        // ---- rooms offered after killing the Architect ----
+        void PlanRestricted(Reading r, Plan plan, bool access)
+        {
+            plan.Goal = "Pokoje specjalne po Architekcie";
+            int card = -1;
+            Room[] order = { Room.RoyalAccess, Room.CurrencyVault, Room.GemVault, Room.UniqueVault, Room.JiquaniVault, Room.TabletVault };
+            foreach (Room want in order) if (card < 0) for (int c = 0; c < r.Cards.Count; c++) if (r.Cards[c].Room == want && card < 0) card = c;
+            // in raw mode Atziri is not the target, so the currency vault goes first
+            if (mode == Mode.RawCurrency) for (int c = 0; c < r.Cards.Count; c++) if (r.Cards[c].Room == Room.CurrencyVault) { card = c; break; }
+            int cell = -1; double best = 1e9; int[] dist = Distance(r.Board);
+            for (int i = 0; i < 81; i++) if (r.Board.Green[i])
+                {
+                    int up = i / 9 + Math.Abs(i % 9 - 4);
+                    double v = dist[i] + (r.Cards[card].Room == Room.RoyalAccess ? up * 0.7 : 0);
+                    if (v < best) { best = v; cell = i; }
+                }
+            string name = Rules.Name(r.Cards[card].Room);
+            if (cell < 0) plan.Note = "Kliknij kartę " + name + ", a pokażę najlepsze zielone pole";
+            else { Move m = new Move(); m.Card = card; m.Cell = cell; plan.Moves.Add(m); plan.Note = "Pole jest dla karty " + name; }
+        }
+
+        // ---- shared graph helpers ----
+        static bool[] Reach(Board b, out int loops)
+        {
+            bool[] seen = new bool[81]; loops = 0;
+            if (b.Rooms[Rules.Start] == Room.Empty) return seen;
+            Stack<int> q = new Stack<int>(); q.Push(Rules.Start); seen[Rules.Start] = true; int n = 0, e = 0;
+            while (q.Count > 0)
+            {
+                int i = q.Pop(); n++;
+                for (int d = 0; d < 4; d++) if (Rules.Joined(b, i, d))
+                    {
+                        int j = Rules.Step(i, d);
+                        if (b.Rooms[i] == Room.Architect || b.Rooms[j] == Room.Architect) { seen[j] = true; continue; } // the boss room closes no loop
+                        e++; if (!seen[j]) { seen[j] = true; q.Push(j); }
+                    }
+            }
+            loops = e / 2 - n + 1; return seen;
+        }
+
+        /// <summary>Path tiles still needed to reach each tile from the connected part of the temple.</summary>
+        static int[] Distance(Board b)
+        {
+            int loops; bool[] seen = Reach(b, out loops); int[] d = new int[81]; for (int i = 0; i < 81; i++) d[i] = 99;
+            Queue<int> q = new Queue<int>();
+            for (int i = 0; i < 81; i++) if (seen[i] && b.Rooms[i] != Room.Architect)
+                {
+                    d[i] = 0;
+                    if (b.Rooms[i] != Room.Path) continue;
+                    for (int s = 0; s < 4; s++)
+                    {
+                        int j = Rules.Step(i, s);
+                        if ((b.Arms[i] >> s & 1) == 1 && j >= 0 && b.Rooms[j] == Room.Empty && d[j] > 1) { d[j] = 1; q.Enqueue(j); }
+                    }
+                }
+            while (q.Count > 0)
+            {
+                int i = q.Dequeue();
+                for (int s = 0; s < 4; s++) { int j = Rules.Step(i, s); if (j >= 0 && b.Rooms[j] == Room.Empty && d[j] > d[i] + 1) { d[j] = d[i] + 1; q.Enqueue(j); } }
+            }
+            return d;
+        }
+
+        /// <summary>Missing path tiles between the connected part and a target tile; 0 = connected.</summary>
+        static int Missing(Board b, int target, bool[] seen, int[] dist)
+        {
+            if (b.Rooms[target] != Room.Empty && seen[target]) return 0;
+            if (b.Rooms[target] == Room.Empty) return dist[target];
+            int m = 99;
+            for (int s = 0; s < 4; s++) { int j = Rules.Step(target, s); if (j >= 0) m = Math.Min(m, b.Rooms[j] == Room.Empty ? dist[j] : 99); }
+            return m;
+        }
+
+        double Score(Board b) { return mode == Mode.AtziriRush ? Rush(b) : Raw(b, -1); }
+
+        // ---- mode 1: shortest way to the bosses, as few rooms as possible ----
+        double Rush(Board b)
+        {
+            int loops; bool[] seen = Reach(b, out loops); int[] dist = Distance(b); double s = 0;
+            if (wantAtziri)
+            {
+                int key = Array.IndexOf(b.Rooms, Room.RoyalAccess);
+                s -= 10 * Missing(b, key, seen, dist) + 10 * Missing(b, Rules.Gate, seen, dist);
+            }
+            else
+            {
+                int boss = Array.IndexOf(b.Rooms, Room.Architect);
+                if (boss >= 0) s -= 10 * Missing(b, boss, seen, dist);
+                s -= 3 * Missing(b, Rules.Gate, seen, dist); // grow towards Atziri at the same time
+            }
+            s -= 2 * loops;
+            for (int i = 0; i < 81; i++)
+            {
+                if (!seen[i]) continue;
+                // half of the rooms must be cleared to open a boss door, so rooms cost time
+                if (b.Rooms[i] == Room.Path) s -= 0.2; else if (b.Rooms[i] < Room.Vault) s -= 1.5; else if (b.Rooms[i] == Room.Vault) s -= 0.5;
+            }
+            return s;
+        }
+
+        // ---- mode 2: loot bonuses under the halved diminishing returns ----
+        static readonly double[] Pack = { 8, 12, 16 }, Normal = { 0, 10, 15 }, Barracks = { 0, 25, 35 }, Std = { 10, 25, 35 }, Chest = { 15, 30, 45 }, Boost = { 8, 15, 22 };
+
+        static double Sum(List<int>[] tiers, Room r, double[] table)
+        {
+            List<int> t = tiers[(int)r]; if (t == null) return 0;
+            t.Sort(); t.Reverse(); double s = 0;
+            for (int i = 0; i < t.Count; i++) s += table[t[i] - 1] * Math.Pow(0.5, Math.Max(0, i - 2)); // 4th copy counts half, 5th a quarter
+            return s;
+        }
+
+        static int Count(Board b, int i, Predicate<Room> f)
+        {
+            int n = 0; for (int d = 0; d < 4; d++) { int j = Rules.Step(i, d); if (j >= 0 && f(b.Rooms[j])) n++; } return n;
+        }
+        static int Any(Board b, int i, Room r) { return Count(b, i, delegate(Room q) { return q == r; }) > 0 ? 1 : 0; }
+
+        public static int[] Tiers(Board b, bool[] seen)
+        {
+            int[] t = new int[81], power = new int[81];
+            for (int i = 0; i < 81; i++) if (seen[i] && b.Rooms[i] == Room.Generator)
+                {
+                    t[i] = 1 + Any(b, i, Room.Thaumaturge) + Any(b, i, Room.Sacrificial);
+                    int range = 2 + t[i]; int[] ds = new int[81]; for (int k = 0; k < 81; k++) ds[k] = -1;
+                    Queue<int> q = new Queue<int>(); q.Enqueue(i); ds[i] = 0;
+                    while (q.Count > 0)
+                    {
+                        int c = q.Dequeue(); power[c]++; Room r = b.Rooms[c];
+                        if (ds[c] >= range || r == Room.Smithy || r == Room.Golem || r == Room.Synthflesh || r == Room.Transcendent) continue;
+                        for (int d = 0; d < 4; d++) if (Rules.Joined(b, c, d)) { int j = Rules.Step(c, d); if (ds[j] < 0) { ds[j] = ds[c] + 1; q.Enqueue(j); } }
+                    }
+                }
+            for (int i = 0; i < 81; i++)
+            {
+                int p = Math.Min(1, power[i]);
+                switch (b.Rooms[i])
+                {
+                    case Room.Garrison: t[i] = 1 + Any(b, i, Room.Commander) + Any(b, i, Room.Armoury); break;
+                    case Room.Legion: t[i] = 1 + Any(b, i, Room.Spymaster) + Any(b, i, Room.Armoury); break;
+                    case Room.Transcendent: t[i] = 1 + Any(b, i, Room.Synthflesh) + p; break;
+                    case Room.Commander: t[i] = Math.Max(1, Math.Min(3, Count(b, i, delegate(Room q) { return q == Room.Garrison || q == Room.Transcendent; }))); break;
+                    case Room.Armoury: t[i] = 1 + Any(b, i, Room.Smithy) + Any(b, i, Room.Alchemy); break;
+                    case Room.Smithy: t[i] = 1 + Any(b, i, Room.Golem) + p; break;
+                    case Room.Golem: t[i] = 1 + Math.Min(2, power[i]); break;
+                    case Room.Synthflesh: t[i] = 1 + Any(b, i, Room.Surgeon) + p; break;
+                    case Room.Alchemy: t[i] = 1 + Math.Min(2, Count(b, i, delegate(Room q) { return q == Room.Thaumaturge; })); break;
+                    case Room.Thaumaturge: t[i] = 1 + Any(b, i, Room.Sacrificial); break;
+                    case Room.Corruption: t[i] = 1 + Math.Min(2, Count(b, i, delegate(Room q) { return q == Room.Thaumaturge || q == Room.Sacrificial; })); break;
+                    case Room.Generator: if (t[i] == 0) t[i] = 1; break;
+                    default: t[i] = 1; break;
+                }
+            }
+            return t;
+        }
+
+        double Raw(Board b, int raised)
+        {
+            int loops; bool[] seen = Reach(b, out loops); int[] tier = Tiers(b, seen);
+            if (raised >= 0) tier[raised] = Math.Min(3, tier[raised] + 1);
+            List<int>[] by = new List<int>[26]; int fragile = 0, open = 0, paths = 0;
+            for (int i = 0; i < 81; i++)
+            {
+                if (!seen[i]) continue;
+                Room r = b.Rooms[i];
+                if (r == Room.Path)
+                {
+                    paths++;
+                    for (int d = 0; d < 4; d++) { int j = Rules.Step(i, d); if (j >= 0 && b.Rooms[j] == Room.Empty) open++; }
+                    continue;
+                }
+                if (by[(int)r] == null) by[(int)r] = new List<int>();
+                by[(int)r].Add(tier[i]);
+                if ((r == Room.Alchemy || r == Room.Corruption) && tier[i] >= 3) fragile++; // destabilise once used
+            }
+            double g = 1 + Sum(by, Room.Golem, Boost) / 100, x = 1 + Sum(by, Room.Spymaster, Boost) / 100, h = 1 + Sum(by, Room.Thaumaturge, Boost) / 100;
+            double packs = Sum(by, Room.Garrison, Pack) * g, normal = Sum(by, Room.Garrison, Normal) * g, legion = Sum(by, Room.Legion, Barracks) * g;
+            double magic = Sum(by, Room.Transcendent, Barracks) * x, rare = Sum(by, Room.Commander, Std) * g, human = Sum(by, Room.Armoury, Std) * g;
+            double chest = Sum(by, Room.Smithy, Chest) * g, rarity = Sum(by, Room.Alchemy, Std) * x, mod = Sum(by, Room.Corruption, Std) * h, rareChest = Sum(by, Room.Sacrificial, Chest) * h;
+            double loot = Math.Log(1 + packs / 100) + Math.Log(1 + legion / 100) + Math.Log(1 + 0.25 * magic / 100) + Math.Log(1 + 0.5 * (normal + rare + 0.6 * human) / 100)
+                + Math.Log(1 + 0.5 * rarity / 100) + Math.Log(1 + 0.15 * mod / 100) + 0.5 * (Math.Log(1 + 0.5 * chest / 100) + Math.Log(1 + 0.3 * rareChest / 100));
+            // small helpers that only pay off with later cards
+            double hub = Math.Min(3, Cnt(by, Room.Golem)) * 0.02 + Math.Min(2, Cnt(by, Room.Generator)) * 0.03 + Math.Min(1, Cnt(by, Room.Spymaster)) * 0.03 + Math.Min(2, Cnt(by, Room.Thaumaturge)) * 0.02;
+            return 100 * (loot + hub - 0.12 * loops - 0.25 * fragile + 0.012 * Math.Min(open, 8) - 0.004 * paths);
+        }
+        static int Cnt(List<int>[] by, Room r) { return by[(int)r] == null ? 0 : by[(int)r].Count; }
+    }
+}
