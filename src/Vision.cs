@@ -142,6 +142,7 @@ namespace TempleOverlay
         public bool Found;
         public double K;                       // screen height / 1080
         public PointF Anchor;                  // centre of Atziri's chamber
+        public bool AtziriOpen;                // her icon is in colour: the chamber is unlocked
         public Board Board = new Board();
         public List<Card> Cards = new List<Card>();
         public List<Medal> Medals = new List<Medal>();
@@ -193,7 +194,7 @@ namespace TempleOverlay
             int ax, ay;
             float a = atziri.Best(s, s.W / 2.0 + 259.5 * k, 297.5 * k, (int)(16 * k), out ax, out ay);
             if (a < 0.5f) return res;
-            res.Found = true; res.Anchor = new PointF(ax, (float)(ay - 0 * k));
+            res.Found = true; res.Anchor = new PointF(ax, ay); res.AtziriOpen = Colour(s, ax, ay) > 25;
             for (int i = 0; i < 81; i++) ReadCell(s, res, i);
             ReadCards(s, res);
             ReadMedals(s, res);
@@ -248,12 +249,37 @@ namespace TempleOverlay
                 float[] e = s.Mean(c.X + Rules.DirX[d] * 20 * k, c.Y + Rules.DirY[d] * 17 * k, (int)(3 * k));
                 glow += (e[1] - e[2]) / 4 + Math.Min(0, e[1] - e[0]);
             }
-            if (glow > 6 && m[0] < 26) { res.Board.Green[i] = true; return; }
+            if (glow > 6 && m[0] <= m[2] + 7) { res.Board.Green[i] = true; return; }
             if (m[0] > m[2] + 7 && m[0] > 22)
             {
+                if (HasIcon(s, c.X, c.Y)) { res.Board.Rooms[i] = Room.Other; return; }
                 res.Board.Rooms[i] = Room.Path;
                 res.Board.Arms[i] = ReadArms(s, c.X, c.Y);
             }
+        }
+
+        /// <summary>A path is flat in the middle. Anything drawn there is a room, even one that we have no icon for.</summary>
+        bool HasIcon(Img s, double cx, double cy)
+        {
+            double sum = 0, square = 0; int n = 0, r = (int)(11 * k);
+            for (int y = -r; y <= r; y += 2) for (int x = -r; x <= r; x += 2)
+                {
+                    if (x * x + y * y > r * r) continue;
+                    float[] c = s.Mean(cx + x, cy + y, 0); double v = (c[0] + c[1] + c[2]) / 3; sum += v; square += v * v; n++;
+                }
+            return Math.Sqrt(Math.Max(0, square / n - sum * sum / n / n)) > 26; // paths up to 19, icons from 33
+        }
+
+        /// <summary>Mean saturation around a point: 0 for a grey icon.</summary>
+        double Colour(Img s, double cx, double cy)
+        {
+            double sum = 0; int n = 0, r = (int)(11 * k);
+            for (int y = -r; y <= r; y += 2) for (int x = -r; x <= r; x += 2)
+                {
+                    if (x * x + y * y > r * r) continue;
+                    float[] c = s.Mean(cx + x, cy + y, 0); sum += Math.Max(c[0], Math.Max(c[1], c[2])) - Math.Min(c[0], Math.Min(c[1], c[2])); n++;
+                }
+            return sum / n;
         }
 
         static float Gold(float[] c) { return (c[0] + c[1]) / 2 - c[2] * 0.6f; }
@@ -306,7 +332,7 @@ namespace TempleOverlay
                 if (c.Room == Room.Empty)
                 {
                     int arms = ReadArms(s, c.Pos.X, c.Pos.Y);
-                    if (Rules.Bits(arms) >= 2) { c.Room = Room.Path; c.Arms = arms; }
+                    if (Rules.Bits(arms) >= 2 && !HasIcon(s, c.Pos.X, c.Pos.Y)) { c.Room = Room.Path; c.Arms = arms; }
                 }
                 res.Cards.Add(c);
             }

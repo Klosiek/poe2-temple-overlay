@@ -31,7 +31,7 @@ namespace TempleOverlay
 
         class Node { public Board B; public int Used; public double S; public List<Move> M = new List<Move>(); }
 
-        readonly Mode mode; bool wantAtziri; int onTable;
+        readonly Mode mode; bool wantAtziri, open; int onTable;
 
         Planner(Mode m) { mode = m; }
 
@@ -39,6 +39,7 @@ namespace TempleOverlay
         {
             Planner p = new Planner(m);
             foreach (Room q in r.Board.Rooms) if (q == Room.RoyalAccess) p.wantAtziri = true;
+            p.open = r.AtziriOpen; p.wantAtziri |= p.open;
             return p.Search(r);
         }
 
@@ -56,6 +57,7 @@ namespace TempleOverlay
 
             Node root = new Node(); root.B = r.Board.Clone(); root.S = Score(root.B); plan.Before = root.S;
             // with all six cards on the table the game shows "Place a Room" and does not start: one card has to go down
+            Card chosen = Selected(root.B, cards);
             bool forced = onTable == 6; Node best = root; List<Node> level = new List<Node>(); level.Add(root);
             for (int step = 0; step < cards.Count; step++)
             {
@@ -70,6 +72,7 @@ namespace TempleOverlay
                         for (int i = 0; i < 81; i++)
                         {
                             if (!Rules.CanPlace(n.B, i, cards[c].Room, cards[c].Arms)) continue;
+                            if (chosen != null && cards[c].Room == chosen.Room && cards[c].Arms == chosen.Arms && !root.B.Green[i] && Rules.CanPlace(root.B, i, chosen.Room, chosen.Arms)) continue; // the game refuses this tile
                             Board b = n.B.Clone(); Rules.Place(b, i, cards[c].Room, cards[c].Arms);
                             string key = Key(b, n.Used | 1 << c); if (!seen.Add(key)) continue;
                             Node k = new Node(); k.B = b; k.Used = n.Used | 1 << c; k.S = Score(b) - MedalCost(k.Used); k.M.AddRange(n.M);
@@ -100,6 +103,26 @@ namespace TempleOverlay
             return plan;
         }
 
+        /// <summary>The Architect, then Royal Access, and Atziri's door once her chamber is unlocked.</summary>
+        int Target(Board b) { return open ? Rules.Gate : Array.IndexOf(b.Rooms, wantAtziri ? Room.RoyalAccess : Room.Architect); }
+
+        /// <summary>
+        /// The game paints green the tiles allowed for the selected card or medallion. Finds that card by its tiles, so the plan
+        /// never uses a tile that the game refuses. Returns null when no card fits.
+        /// </summary>
+        static Card Selected(Board b, List<Card> cards)
+        {
+            Card best = null; double top = 0.85;
+            foreach (Card c in cards)
+            {
+                if (c.Room == Room.Empty) continue;
+                int both = 0, any = 0;
+                for (int i = 0; i < 81; i++) { bool can = Rules.CanPlace(b, i, c.Room, c.Arms); if (can && b.Green[i]) both++; if (can || b.Green[i]) any++; }
+                if (any > 0 && (double)both / any > top) { top = (double)both / any; best = c; }
+            }
+            return best;
+        }
+
         /// <summary>How many tiles a closing takes, and how many spare tiles can go before the route is hit.</summary>
         class Buffer { public int Tiles, Spare, Need, Close, Boss; }
 
@@ -112,7 +135,7 @@ namespace TempleOverlay
             int loops; bool[] seen = Reach(b, out loops), keep = new bool[81]; Buffer f = new Buffer(); int[] degree = new int[81]; bool[] on = new bool[81];
             for (int i = 0; i < 81; i++) { on[i] = seen[i]; if (seen[i] && i != Rules.Start && b.Rooms[i] != Room.Architect && b.Rooms[i] != Room.Atziri) f.Tiles++; }
             keep[Rules.Start] = true; Hold(b, seen, keep, Rules.Gate);
-            int goal = Array.IndexOf(b.Rooms, wantAtziri ? Room.RoyalAccess : Room.Architect); if (goal >= 0) Hold(b, seen, keep, goal);
+            int goal = Target(b); if (goal >= 0) Hold(b, seen, keep, goal);
             for (int i = 0; i < 81; i++) for (int d = 0; d < 4; d++) if (on[i] && Rules.Joined(b, i, d)) degree[i]++;
             bool again = true;
             while (again) // peel off every branch that does not lead to a goal
@@ -153,7 +176,7 @@ namespace TempleOverlay
                 int rooms = RoomCount(b); bool full = rooms >= RawRooms; plan.State = n > 0 || !full ? State.Build : State.Ready;
                 plan.Status = first + (full ? "RUN: temple is ready" : "RUN and keep building") + " (" + rooms + " of about " + RawRooms + " rooms)"; return;
             }
-            bool[] seen = Reach(b, out loops); int[] dist = Distance(b); int target = Array.IndexOf(b.Rooms, wantAtziri ? Room.RoyalAccess : Room.Architect);
+            bool[] seen = Reach(b, out loops); int[] dist = Distance(b); int target = Target(b);
             if (target < 0) { plan.Status = "ARCHITECT NOT FOUND ON THE BOARD"; return; }
             int left = Missing(b, target, seen, dist); if (wantAtziri) left = Math.Max(left, Missing(b, Rules.Gate, seen, dist));
             string boss = wantAtziri ? "ATZIRI" : "THE ARCHITECT", step = wantAtziri ? "STEP 2 OF 2: " : "STEP 1 OF 2: ";
@@ -335,8 +358,8 @@ namespace TempleOverlay
             int loops; bool[] seen = Reach(b, out loops); int[] dist = Distance(b); double s = 0;
             if (wantAtziri)
             {
-                int key = Array.IndexOf(b.Rooms, Room.RoyalAccess);
-                s -= 10 * Missing(b, key, seen, dist) + 10 * Missing(b, Rules.Gate, seen, dist);
+                if (!open) s -= 10 * Missing(b, Target(b), seen, dist);
+                s -= 10 * Missing(b, Rules.Gate, seen, dist);
             }
             else
             {
@@ -410,7 +433,7 @@ namespace TempleOverlay
         {
             int loops; bool[] seen = Reach(b, out loops); int[] tier = Tiers(b, seen);
             if (raised >= 0) tier[raised] = Math.Min(3, tier[raised] + 1);
-            List<int>[] by = new List<int>[26]; int fragile = 0, open = 0, paths = 0;
+            List<int>[] by = new List<int>[27]; int fragile = 0, open = 0, paths = 0;
             for (int i = 0; i < 81; i++)
             {
                 if (!seen[i]) continue;

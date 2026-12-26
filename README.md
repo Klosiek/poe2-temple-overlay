@@ -39,7 +39,7 @@ While the advice is visible and the game is the active window, the game doesn't 
 
 The game asks you to place at least one card. If no card helps, the overlay marks the one that hurts least.
 
-After you kill the Architect, you get restricted room cards. They fit only on tiles the game chooses. Click the card marked "click this card", then press **F**, and the overlay marks the best green tile. In Atziri rush, Royal Access always goes first.
+After you kill the Architect, you get restricted room cards. They fit only on tiles the game chooses. Click the card marked "click this card", then press **F**, and the overlay marks the best green tile. In Atziri rush, Royal Access always goes first. When Atziri's icon on the board is in colour, the overlay treats her chamber as unlocked and tells you to run the temple as soon as the route reaches her door.
 
 ## Modes
 
@@ -86,6 +86,7 @@ The program reads the medallions in the panel on the right. The label says what 
 - It doesn't read your crystal and medallion caps. Check them yourself before you use Xopec or Azcapa.
 - The bonus weights in mode 2 are assumptions, not GGG data. The room connection rules come from the [sulozor planner](https://sulozor.github.io/#/atziri-temple).
 - The destabilisation numbers are estimates from players and planners. GGG doesn't publish them.
+- Some special rooms, such as the Extraction Chamber, have no icon in the program. It treats them as rooms that join only paths and other special rooms.
 - The console doesn't show the temple level, so the program can't read it. The goal of 81 for lineage gems is a player report, not GGG data.
 - HDR or exclusive fullscreen may give a black picture and no reading.
 - Room and tree images belong to Grinding Gear Games. This project is not affiliated with them.

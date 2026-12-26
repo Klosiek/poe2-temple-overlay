@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace TempleOverlay
 {
-    enum Room { Empty, Path, Garrison, Transcendent, Legion, Commander, Armoury, Smithy, Generator, Synthflesh, Surgeon, Spymaster, Golem, Alchemy, Thaumaturge, Corruption, Sacrificial, Vault, Architect, RoyalAccess, CurrencyVault, TabletVault, GemVault, UniqueVault, JiquaniVault, Atziri }
+    enum Room { Empty, Path, Garrison, Transcendent, Legion, Commander, Armoury, Smithy, Generator, Synthflesh, Surgeon, Spymaster, Golem, Alchemy, Thaumaturge, Corruption, Sacrificial, Vault, Architect, RoyalAccess, CurrencyVault, TabletVault, GemVault, UniqueVault, JiquaniVault, Atziri, Other } // Other: a room without an icon here, such as the Extraction Chamber
 
     class Board
     {
@@ -25,9 +25,9 @@ namespace TempleOverlay
         public const int Start = 76;   // tile above the entrance
         public const int Gate = 4;     // tile next to Atziri's chamber
         public static readonly Room[] Drawable;
-        static readonly string[] icon = { "", "", "G", "TB", "LB", "C", "A", "S", "D", "Y", "F", "X", "W", "L", "T", "R", "Z", "V", "AR", "RA", "V1", "V2", "V3", "V4", "V5", "AT" };
-        static readonly string[] name = { "?", "Path", "Garrison", "Transcendent", "Legion", "Commander", "Armoury", "Smithy", "Generator", "Synthflesh", "Flesh Surgeon", "Spymaster", "Golem Works", "Alchemy Lab", "Thaumaturge", "Corruption", "Sacrificial", "Sealed Vault", "Architect", "Royal Access", "Kishara's Vault", "Tablet Vault", "Vault of Reverence", "Ancient Reliquary Vault", "Jiquani's Vault", "Atziri" };
-        static readonly bool[,] pair = new bool[26, 26];
+        static readonly string[] icon = { "", "", "G", "TB", "LB", "C", "A", "S", "D", "Y", "F", "X", "W", "L", "T", "R", "Z", "V", "AR", "RA", "V1", "V2", "V3", "V4", "V5", "AT", "" };
+        static readonly string[] name = { "?", "Path", "Garrison", "Transcendent", "Legion", "Commander", "Armoury", "Smithy", "Generator", "Synthflesh", "Flesh Surgeon", "Spymaster", "Golem Works", "Alchemy Lab", "Thaumaturge", "Corruption", "Sacrificial", "Sealed Vault", "Architect", "Royal Access", "Kishara's Vault", "Tablet Vault", "Vault of Reverence", "Ancient Reliquary Vault", "Jiquani's Vault", "Atziri", "Special room" };
+        static readonly bool[,] pair = new bool[27, 27];
 
         static Rules()
         {
@@ -54,6 +54,8 @@ namespace TempleOverlay
         /// <summary>Rooms offered after the Architect; they go only on tiles picked by the game.</summary>
         public static bool IsRestricted(Room r) { return r >= Room.RoyalAccess && r <= Room.JiquaniVault; }
 
+        static bool IsSpecial(Room r) { return IsRestricted(r) || r == Room.Other; }
+
         public static int Step(int i, int d)
         {
             int x = i % 9, y = i / 9;
@@ -74,6 +76,7 @@ namespace TempleOverlay
             if (p == Room.Empty || q == Room.Empty) return false;
             if (p == Room.Path && q == Room.Path) return (b.Arms[i] >> d & 1) == 1 && (b.Arms[j] >> ((d + 2) % 4) & 1) == 1;
             if (p == Room.Path || q == Room.Path || p == Room.Architect || q == Room.Architect) return true;
+            if (IsSpecial(p) && IsSpecial(q)) return true;
             return pair[(int)p, (int)q];
         }
 
