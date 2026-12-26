@@ -271,7 +271,7 @@ namespace TempleOverlay
                 }
             string name = Rules.Name(r.Cards[card].Room); plan.Restricted = true;
             if (cell < 0) plan.Pick = card;
-            if (cell < 0) plan.Note = "Click the " + name + " card to see the best green tile";
+            if (cell < 0) plan.Note = "Click the " + name + " card, then press F to see the best green tile";
             else { Move m = new Move(); m.Card = card; m.Cell = cell; plan.Moves.Add(m); plan.Note = "The marked tile is for " + name; }
         }
 

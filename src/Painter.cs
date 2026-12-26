@@ -98,7 +98,7 @@ namespace TempleOverlay
                 using (Pen e = new Pen(c, (float)(3 * k))) { e.DashStyle = DashStyle.Dash; g.DrawPolygon(e, Diamond(p, k, 1.0)); }
                 Badge(g, p.X - 26 * k, p.Y - 20 * k, 13 * k, s, c); Badge(g, m.Pos.X - 34 * k, m.Pos.Y - 34 * k, 13 * k, s, c);
             }
-            string keys = "Alt+F hide   Alt+T switch mode   Alt+G tree and master"; double kw = Width(g, keys, 15 * k, false);
+            string keys = "F refresh   Alt+F hide   Alt+T switch mode   Alt+G tree and master"; double kw = Width(g, keys, 15 * k, false);
             using (Brush b = new SolidBrush(dark)) g.FillRectangle(b, (float)((w - kw) / 2 - 8 * k), (float)(140 * k), (float)(kw + 16 * k), (float)(24 * k));
             Text(g, keys, (w - kw) / 2, 142 * k, 15 * k, false, dim);
         }

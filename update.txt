@@ -1,7 +1,4 @@
-1.2.0
-ca89713645ca65b48fc5d7d97a4d7bf568f2a6752ac99e32cb169b13a7b6effd
-- Fixed: the advice now refreshes after you place a card, so the markers on the left stay on the right cards.
-- Fixed: after the Architect, the overlay marks the card to click (Royal Access first in Atziri rush) instead of "skip".
-- The top line says whether to keep building (orange) or to run the temple (green). First the Architect, then Atziri.
-- Atziri rush counts destabilisation and places just enough spare tiles to protect the route.
-- New tray menu option: Check for updates.
+1.3.0
+cfef8a2fa7d210e53126c5e194a93c7d95b1b094406873e5117ab4d91d91df77
+- The advice no longer refreshes by itself. Press F to refresh it while it is visible.
+- The advice still disappears when you close the console.

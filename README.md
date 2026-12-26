@@ -22,8 +22,11 @@ To update, right-click the tray icon and choose **Check for updates**. The progr
 | Hotkey | Action |
 | --- | --- |
 | Alt+F | Show or hide the advice on the console |
+| F | Read the console again and refresh the advice. Works only while the advice is visible |
 | Alt+G | Show or hide the 36/36 atlas tree and the master |
 | Alt+T | Switch mode: 1. Atziri rush, 2. raw currency |
+
+While the advice is visible and the game is the active window, the game doesn't receive the F key. Hide the advice with Alt+F to get the key back.
 
 ## How to use it
 
@@ -31,12 +34,12 @@ To update, right-click the tray icon and choose **Check for updates**. The progr
 2. Check the mode in the box at the top. Press **Alt+T** to change it.
 3. Find the card with number 1 and place it on the tile with number 1. Continue with number 2 and so on. For paths, the tile also shows the shape.
 4. Leave the cards marked "skip".
-5. Move the mouse off the board. The advice refreshes by itself after each card you place. It may disappear for a moment while the program reads the board again.
+5. After you place a card, move the mouse off the board and press **F**. The overlay reads the console again and updates the marks. It never refreshes by itself. When you close the console, the advice disappears.
 6. The top line of the box tells you what to do now. Orange means keep building. Green means that the temple is ready, so click Run Temple.
 
 The game asks you to place at least one card. If no card helps, the overlay marks the one that hurts least.
 
-After you kill the Architect, you get restricted room cards. They fit only on tiles the game chooses. Click the card marked "click this card", and the overlay marks the best green tile. In Atziri rush, Royal Access always goes first.
+After you kill the Architect, you get restricted room cards. They fit only on tiles the game chooses. Click the card marked "click this card", then press **F**, and the overlay marks the best green tile. In Atziri rush, Royal Access always goes first.
 
 ## Modes
 
@@ -93,7 +96,7 @@ The program reads the medallions in the panel on the right. The label says what 
 | --- | --- |
 | "Temple Console not found" | Open the console, use Windowed Fullscreen, and turn HDR off. |
 | A hotkey does nothing | Another program may have taken it. Use the tray icon menu. |
-| Wrong card or tile | Move the mouse off the board. If that doesn't help, take a full-screen screenshot and open an issue. |
+| Wrong card or tile | Move the mouse off the board and press F. If that doesn't help, take a full-screen screenshot and open an issue. |
 | The update fails | Move the program to a folder you can write to, such as Desktop, or download the file again. |
 | "Temple Overlay is already running" | It is in the system tray. Exit it there before you start a new version. |
 

@@ -1,11 +1,9 @@
 using System;
-using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Runtime.InteropServices;
-using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -23,7 +21,7 @@ namespace TempleOverlay
         [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr w, out Rect r);
         [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr w, ref XY p);
         [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr w);
-        [DllImport("user32.dll")] public static extern bool SetWindowDisplayAffinity(IntPtr w, uint a);
+        [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll", SetLastError = true)] public static extern bool UpdateLayeredWindow(IntPtr w, IntPtr dst, ref XY pos, ref XY size, IntPtr src, ref XY from, int key, ref Blend b, int flags);
         [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr w, IntPtr after, int x, int y, int cx, int cy, uint flags);
         [DllImport("user32.dll")] public static extern IntPtr GetDC(IntPtr w);
@@ -38,21 +36,22 @@ namespace TempleOverlay
     class Overlay : Form
     {
         enum View { None, Advice, Tree }
-        const int Advice = 1, Tree = 2, Switch = 3;
+        const int Advice = 1, Tree = 2, Switch = 3, Renew = 4;
 
         readonly string home; readonly Painter painter; readonly Vision vision; readonly NotifyIcon tray = new NotifyIcon();
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
-        Mode mode; View view; Rectangle area; bool busy, hidden; string shown = ""; int misses, ticket, moving; Reading last;
-        byte[] clean, before; bool[] mine; // samples of the game picture, and which of them our drawing covers
+        Mode mode; View view; Rectangle area; bool busy, refreshKey; int misses, ticket; Reading last;
+        byte[] clean; bool[] mine; // samples of the game picture, and which of them our drawing covers
 
         public Overlay(string folder)
         {
             home = folder; painter = new Painter(null); vision = new Vision(null);
             try { if (File.ReadAllText(ModeFile).StartsWith("2")) mode = Mode.RawCurrency; } catch (IOException) { }
             FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; TopMost = true; Text = "Temple Overlay";
-            timer.Tick += delegate { if (hidden) Scan(); else Watch(); };
+            timer.Interval = 400; timer.Tick += delegate { SetRefreshKey(GameInFront()); HideWhenClosed(); };
             ContextMenuStrip menu = new ContextMenuStrip();
             menu.Items.Add("Console advice (Alt+F)", null, delegate { Toggle(View.Advice); });
+            menu.Items.Add("Refresh advice (F)", null, delegate { RefreshAdvice(); });
             menu.Items.Add("Tree and master (Alt+G)", null, delegate { Toggle(View.Tree); });
             menu.Items.Add("Switch mode (Alt+T)", null, delegate { SwitchMode(); });
             menu.Items.Add("Check for updates (" + Updater.Current.ToString(3) + ")", null, delegate { Updater.Check(this, Close); });
@@ -71,21 +70,18 @@ namespace TempleOverlay
         protected override void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
-            hidden = Native.SetWindowDisplayAffinity(Handle, 0x11); // keep our own drawing out of the captured picture (Windows 10 2004+)
             string taken = "";
             if (!Native.RegisterHotKey(Handle, Advice, 0x4001, (uint)Keys.F)) taken += " Alt+F";
             if (!Native.RegisterHotKey(Handle, Tree, 0x4001, (uint)Keys.G)) taken += " Alt+G";
             if (!Native.RegisterHotKey(Handle, Switch, 0x4001, (uint)Keys.T)) taken += " Alt+T";
             Clear();
-            if (!hidden) hidden = Native.SetWindowDisplayAffinity(Handle, 0x11);
-            timer.Interval = hidden ? 1500 : 400;
             if (taken != "") tray.ShowBalloonTip(8000, "Temple Overlay", "Hotkey taken by another program:" + taken + ". Use this icon's menu.", ToolTipIcon.Warning);
-            else tray.ShowBalloonTip(5000, "Temple Overlay is running", "Alt+F advice, Alt+G tree, Alt+T mode", ToolTipIcon.Info);
+            else tray.ShowBalloonTip(5000, "Temple Overlay is running", "Alt+F advice, F refresh, Alt+G tree, Alt+T mode", ToolTipIcon.Info);
         }
 
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
-            timer.Stop(); for (int i = 1; i <= 3; i++) Native.UnregisterHotKey(Handle, i);
+            timer.Stop(); SetRefreshKey(false); for (int i = 1; i <= 3; i++) Native.UnregisterHotKey(Handle, i);
             tray.Visible = false; tray.Dispose(); base.OnFormClosed(e);
         }
 
@@ -94,23 +90,23 @@ namespace TempleOverlay
             if (m.Msg == 0x312)
             {
                 int id = m.WParam.ToInt32();
-                if (id == Advice) Toggle(View.Advice); else if (id == Tree) Toggle(View.Tree); else if (id == Switch) SwitchMode();
+                if (id == Advice) Toggle(View.Advice); else if (id == Tree) Toggle(View.Tree); else if (id == Switch) SwitchMode(); else if (id == Renew) RefreshAdvice();
             }
             base.WndProc(ref m);
         }
 
         void Toggle(View v)
         {
-            ticket++; busy = false; timer.Stop(); shown = ""; misses = 0;
+            ticket++; busy = false; timer.Stop(); SetRefreshKey(false); misses = 0;
             if (view == v) { view = View.None; Clear(); return; }
             view = v; area = GameArea();
             if (v == View.Tree) { DrawTree(); return; }
-            last = null; Clear(); Scan(); timer.Start();
+            last = null; SetRefreshKey(GameInFront()); Rescan(80); timer.Start();
         }
 
         void SwitchMode()
         {
-            mode = mode == Mode.AtziriRush ? Mode.RawCurrency : Mode.AtziriRush; shown = "";
+            mode = mode == Mode.AtziriRush ? Mode.RawCurrency : Mode.AtziriRush;
             Save();
             if (view == View.Tree) DrawTree();
             else if (view == View.Advice) { if (last != null) DrawAdvice(last); }
@@ -122,6 +118,25 @@ namespace TempleOverlay
             try { Directory.CreateDirectory(home); File.WriteAllText(ModeFile, mode == Mode.AtziriRush ? "1" : "2"); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
 
+        /// <summary>Plain F belongs to us only while the advice is visible and the game is the active window.</summary>
+        void SetRefreshKey(bool on)
+        {
+            if (on == refreshKey) return;
+            if (on) refreshKey = Native.RegisterHotKey(Handle, Renew, 0x4000, (uint)Keys.F);
+            else { Native.UnregisterHotKey(Handle, Renew); refreshKey = false; }
+        }
+
+        static bool GameInFront()
+        {
+            IntPtr w = Native.FindWindow(null, "Path of Exile 2");
+            return w == IntPtr.Zero || w == Native.GetForegroundWindow();
+        }
+
+        void RefreshAdvice()
+        {
+            if (view == View.Advice && !busy) { misses = 0; Rescan(80); }
+        }
+
         static Rectangle GameArea()
         {
             IntPtr w = Native.FindWindow(null, "Path of Exile 2"); Native.Rect r; Native.XY p = new Native.XY(0, 0);
@@ -129,7 +144,7 @@ namespace TempleOverlay
             return Screen.PrimaryScreen.Bounds;
         }
 
-        // ---- refresh when Windows cannot keep our drawing out of the captured picture ----
+        // ---- hide the advice when the console is closed ----
         const int Grid = 4;
 
         /// <summary>Brightness of every 4th pixel in the rows with the cards, the board and the medallions.</summary>
@@ -149,18 +164,10 @@ namespace TempleOverlay
             finally { b.UnlockBits(d); }
         }
 
-        bool Differs(byte[] a, byte[] b)
+        /// <summary>Compares the picture around our drawing with the console we read. It never reads the board again: that happens only on F.</summary>
+        void HideWhenClosed()
         {
-            if (a.Length != b.Length) return true;
-            int n = 0; for (int i = 0; i < a.Length; i++) if (Math.Abs(a[i] - b[i]) > 12 && (mine == null || mine.Length != a.Length || !mine[i])) n++;
-            return n > a.Length / 2500; // the outlines of a few green tiles are enough
-        }
-
-        /// <summary>Looks for changes around our drawing. When the console has changed and settled, hides the drawing for a moment and reads again.</summary>
-        void Watch()
-        {
-            if (busy || view != View.Advice || clean == null) return;
-            if (GameArea() != area) { Rescan(80); return; }
+            if (busy || view != View.Advice || clean == null || mine == null) return;
             byte[] now;
             using (Bitmap b = new Bitmap(area.Width, area.Height / 2 + Grid, PixelFormat.Format32bppArgb))
             {
@@ -168,26 +175,28 @@ namespace TempleOverlay
                 catch (Win32Exception) { return; }
                 now = Sample(b, area.Height, false);
             }
-            if (!Differs(now, clean)) { moving = 0; before = null; return; }
-            moving++; bool settled = before != null && !Differs(now, before); before = now;
-            if (settled || moving >= 6) Rescan(80);
+            if (now.Length != clean.Length || now.Length != mine.Length) return;
+            int free = 0, changed = 0;
+            for (int i = 0; i < now.Length; i++) if (!mine[i]) { free++; if (Math.Abs(now[i] - clean[i]) > 12) changed++; }
+            if (changed * 2 > free) Toggle(View.Advice); // cards, tiles and tooltips change far less than half of the picture
         }
 
+        /// <summary>Removes our drawing from the screen, waits for Windows to repaint, then reads the console.</summary>
         void Rescan(int wait)
         {
-            busy = true; moving = 0; before = null; shown = ""; Clear();
-            int mark = ticket; System.Windows.Forms.Timer t = new System.Windows.Forms.Timer(); t.Interval = wait; // give Windows time to remove the drawing
+            busy = true; Clear();
+            int mark = ticket; System.Windows.Forms.Timer t = new System.Windows.Forms.Timer(); t.Interval = wait;
             t.Tick += delegate { t.Dispose(); if (mark != ticket) return; busy = false; Scan(); }; t.Start();
         }
 
         void Scan()
         {
             if (busy || view != View.Advice) return;
-            busy = true; Rectangle now = GameArea(); if (now != area) { area = now; shown = ""; }
+            busy = true; area = GameArea();
             Bitmap shot = new Bitmap(area.Width, area.Height, PixelFormat.Format32bppArgb);
             try { using (Graphics g = Graphics.FromImage(shot)) g.CopyFromScreen(area.Location, Point.Empty, area.Size); }
             catch (Win32Exception) { shot.Dispose(); busy = false; return; } // locked screen or a UAC prompt
-            if (!hidden) clean = Sample(shot, shot.Height, false);
+            clean = Sample(shot, shot.Height, false);
             int mark = ticket;
             ThreadPool.QueueUserWorkItem(delegate
             {
@@ -204,20 +213,16 @@ namespace TempleOverlay
             busy = false;
             if (r != null && r.Found) { misses = 0; last = r; DrawAdvice(r); return; }
             misses++;
-            if (last != null && misses < 2) { if (!hidden) Rescan(500); return; } // one bad picture while the console animates
-            bool wasOpen = last != null; view = View.None; timer.Stop(); last = null; shown = "";
+            if (last != null && misses < 2) { Rescan(500); return; } // one bad picture while the console animates
+            bool wasOpen = last != null; view = View.None; timer.Stop(); SetRefreshKey(false); last = null;
             if (wasOpen) Clear();
             else Flash(error == null ? "Temple Console not found" : "Screen reading failed", error == null ? "Open the Temple Console and press Alt+F. Run the game in borderless windowed mode" : error);
         }
 
         void DrawAdvice(Reading r)
         {
-            Plan plan = Planner.Make(r, mode); StringBuilder key = new StringBuilder(mode + plan.Status + plan.Goal + plan.Note + r.Anchor);
-            foreach (Card c in r.Cards) key.Append(c.Room).Append(c.Arms).Append(';');
-            foreach (Move m in plan.Moves) key.Append(m.Card).Append('>').Append(m.Cell).Append(' ');
-            foreach (Medal m in r.Medals) key.Append(m.Kind).Append(m.Tag).Append(m.Cell);
-            if (key.ToString() == shown) return;
-            shown = key.ToString(); Draw(delegate(Graphics g) { painter.Advice(g, area.Width, area.Height, r, plan, mode); });
+            Plan plan = Planner.Make(r, mode);
+            Draw(delegate(Graphics g) { painter.Advice(g, area.Width, area.Height, r, plan, mode); });
         }
         void DrawTree() { Draw(delegate(Graphics g) { painter.Tree(g, area.Width, area.Height, mode); }); }
         void Clear() { Draw(delegate(Graphics g) { }); }
@@ -235,7 +240,7 @@ namespace TempleOverlay
             using (Bitmap b = new Bitmap(area.Width, area.Height, PixelFormat.Format32bppPArgb))
             {
                 using (Graphics g = Graphics.FromImage(b)) paint(g);
-                if (!hidden) mine = Array.ConvertAll(Sample(b, b.Height, true), delegate(byte a) { return a != 0; });
+                mine = Array.ConvertAll(Sample(b, b.Height, true), delegate(byte a) { return a != 0; });
                 IntPtr screen = Native.GetDC(IntPtr.Zero), dc = Native.CreateCompatibleDC(screen), bits = b.GetHbitmap(Color.FromArgb(0)), old = Native.SelectObject(dc, bits);
                 try
                 {
