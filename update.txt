@@ -1,5 +1,7 @@
-1.1.0
-949bc841a07d59a8dfcb21ae588f692fe9896b97d01936b21f5a69f85ea97811
-- Atziri rush places spare rooms next to the route to raise the temple level. You can turn this off in the tray menu.
-- Atziri rush shows the number of connected rooms and reminds you to check for monster level 81+ before Atziri.
+1.2.0
+ca89713645ca65b48fc5d7d97a4d7bf568f2a6752ac99e32cb169b13a7b6effd
+- Fixed: the advice now refreshes after you place a card, so the markers on the left stay on the right cards.
+- Fixed: after the Architect, the overlay marks the card to click (Royal Access first in Atziri rush) instead of "skip".
+- The top line says whether to keep building (orange) or to run the temple (green). First the Architect, then Atziri.
+- Atziri rush counts destabilisation and places just enough spare tiles to protect the route.
 - New tray menu option: Check for updates.

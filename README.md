@@ -31,20 +31,18 @@ To update, right-click the tray icon and choose **Check for updates**. The progr
 2. Check the mode in the box at the top. Press **Alt+T** to change it.
 3. Find the card with number 1 and place it on the tile with number 1. Continue with number 2 and so on. For paths, the tile also shows the shape.
 4. Leave the cards marked "skip".
-5. Move the mouse off the board. The advice refreshes after each card you place (Windows 10 2004 or newer). On older systems, press Alt+F twice.
-6. When no numbers are left, click Run Temple.
+5. Move the mouse off the board. The advice refreshes by itself after each card you place. It may disappear for a moment while the program reads the board again.
+6. The top line of the box tells you what to do now. Orange means keep building. Green means that the temple is ready, so click Run Temple.
 
 The game asks you to place at least one card. If no card helps, the overlay marks the one that hurts least.
 
-After you kill the Architect, you get restricted room cards. They fit only on tiles the game chooses. Click the card named in the box, and the overlay marks the best green tile.
+After you kill the Architect, you get restricted room cards. They fit only on tiles the game chooses. Click the card marked "click this card", and the overlay marks the best green tile. In Atziri rush, Royal Access always goes first.
 
 ## Modes
 
 ### 1. Atziri rush
 
-Looks for the shortest way to the Architect, then to Royal Access and Atziri. Then it places spare rooms next to the route, because a player reports that more rooms raise the temple level. GGG's notes only say that the level depends on the maps your crystals come from. The box shows the number of connected rooms, so you can compare it with the monster level.
-
-More rooms take more time. To place as few as possible, right-click the tray icon and turn off **Atziri rush: add rooms for temple level**.
+Works in two steps. In step 1 it looks for the shortest way to the Architect, because killing him gives you the Royal Access Chamber. In step 2 it connects Royal Access and Atziri. When the way isn't ready, the box shows how many tiles are missing. Run the temple, leave without clearing, and come back for new cards. The mode aims to kill Atziri as often as possible, so it also counts destabilisation. Closing a temple removes the ends of branches, about 10% of the tiles, and about 30% after a boss. Spare tiles next to the route disappear first and protect it. The overlay places just enough of them to cover the loss after a boss, because more tiles would only add rooms to clear and to lose. The box shows this as **Buffer**.
 
 ![Advice in Atziri rush mode](docs/mode-atziri.jpg)
 
@@ -84,6 +82,7 @@ The program reads the medallions in the panel on the right. The label says what 
 - It doesn't read the roman numerals for room tiers. It works tiers out from the connected rooms.
 - It doesn't read your crystal and medallion caps. Check them yourself before you use Xopec or Azcapa.
 - The bonus weights in mode 2 are assumptions, not GGG data. The room connection rules come from the [sulozor planner](https://sulozor.github.io/#/atziri-temple).
+- The destabilisation numbers are estimates from players and planners. GGG doesn't publish them.
 - The console doesn't show the temple level, so the program can't read it. The goal of 81 for lineage gems is a player report, not GGG data.
 - HDR or exclusive fullscreen may give a black picture and no reading.
 - Room and tree images belong to Grinding Gear Games. This project is not affiliated with them.

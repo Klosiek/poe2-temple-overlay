@@ -49,9 +49,18 @@ namespace TempleOverlay
             Box(g, x, 60 * k, bw, 76 * k); Text(g, title, x + 20 * k, 70 * k, 22 * k, true, gold); Text(g, text, x + 20 * k, 102 * k, 17 * k, false, soft);
         }
 
+        /// <summary>The box at the top: what to do now, then the mode and the details.</summary>
+        void Status(Graphics g, int w, int h, Plan plan, string title, string text)
+        {
+            double k = h / 1080.0, bw = Math.Max(Width(g, plan.Status, 21 * k, true), Math.Max(Width(g, title, 15 * k, true), Width(g, text, 15 * k, false))) + 40 * k, x = (w - bw) / 2;
+            Color c = plan.State == State.Ready ? tint[2] : plan.State == State.Build ? tint[4] : soft;
+            Box(g, x, 60 * k, bw, 78 * k); using (Brush b = new SolidBrush(c)) g.FillRectangle(b, (float)x, (float)(60 * k), (float)(6 * k), (float)(78 * k));
+            Text(g, plan.Status, x + 20 * k, 64 * k, 21 * k, true, c); Text(g, title, x + 20 * k, 93 * k, 15 * k, true, gold); Text(g, text, x + 20 * k, 114 * k, 15 * k, false, soft);
+        }
+
         public void Advice(Graphics g, int w, int h, Reading r, Plan plan, Mode mode)
         {
-            Setup(g); double k = r.K; Message(g, w, h, ModeName(mode) + "   " + plan.Goal, plan.Note == "" ? "Place the cards in numbered order" : plan.Note);
+            Setup(g); double k = r.K; Status(g, w, h, plan, ModeName(mode) + "   " + plan.Goal, plan.Note == "" ? "Place the cards in numbered order" : plan.Note);
             for (int n = 0; n < plan.Moves.Count; n++)
             {
                 Move m = plan.Moves[n]; Card card = plan.Cards[m.Card]; Color c = tint[n % tint.Length]; PointF p = r.Cell(m.Cell);
@@ -67,9 +76,15 @@ namespace TempleOverlay
             for (int i = 0; i < r.Cards.Count; i++)
             {
                 if (plan.Moves.Exists(delegate(Move m) { return m.Card == i; })) continue;
-                Card c = r.Cards[i]; string s = c.Room == Room.Empty ? "not recognised" : "skip"; double tw = Width(g, s, 15 * k, true);
+                Card c = r.Cards[i]; bool pick = i == plan.Pick; string s = c.Room == Room.Empty ? "not recognised" : pick ? "click this card" : plan.Restricted ? "not now" : "skip";
+                if (pick)
+                {
+                    using (Pen e = new Pen(tint[2], (float)(4 * k))) g.DrawPolygon(e, Diamond(c.Pos, k, 1.08));
+                    Badge(g, c.Pos.X + 44 * k, c.Pos.Y - 28 * k, 16 * k, "1", tint[2]);
+                }
+                 double tw = Width(g, s, 15 * k, true);
                 using (Brush b = new SolidBrush(dark)) g.FillRectangle(b, (float)(c.Pos.X - tw / 2 - 6 * k), (float)(c.Pos.Y + 22 * k), (float)(tw + 12 * k), (float)(22 * k));
-                Text(g, s, c.Pos.X - tw / 2, c.Pos.Y + 23 * k, 15 * k, true, dim);
+                Text(g, s, c.Pos.X - tw / 2, c.Pos.Y + 23 * k, 15 * k, true, pick ? tint[2] : dim);
             }
             char letter = 'A';
             foreach (Medal m in r.Medals)

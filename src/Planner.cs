@@ -7,21 +7,27 @@ namespace TempleOverlay
 
     class Move { public int Card; public int Cell; } // cards after the last one on the table come from Uromoti's Medallions
 
+    enum State { Unknown, Build, Ready }
+
     class Plan
     {
         public List<Move> Moves = new List<Move>();
         public List<Card> Cards;
+        public string Status = "";      // the answer to "keep building or run the temple?"
+        public State State;
         public string Goal = "";
         public string Note = "";
         public bool Forced; // nothing helps, but one card must be placed
+        public int Pick = -1; // restricted card to click first: the game shows its tiles only after the click
+        public bool Restricted;
         public double Before, After;
     }
 
     class Planner
     {
         const int Beam = 40;
-        /// <summary>Atziri rush: also place spare rooms, because a player reports that more rooms raise the temple level.</summary>
-        public static bool FillRooms = true;
+        // Destabilisation, share of the connected tiles that disappears. Estimates from players and planners, GGG gives no numbers.
+        const double CloseLoss = 0.10, BossLoss = 0.30;
 
         class Node { public Board B; public int Used; public double S; public List<Move> M = new List<Move>(); }
 
@@ -85,15 +91,83 @@ namespace TempleOverlay
             int loops; bool[] linked = Reach(r.Board, out loops); bool cut = false;
             for (int i = 0; i < 81; i++) cut |= r.Board.Rooms[i] == Room.Path && !linked[i];
             TagMedals(r, plan, false);
-            if (mode == Mode.AtziriRush)
-            {
-                Board end = r.Board.Clone(); foreach (Move m in plan.Moves) Rules.Place(end, m.Cell, cards[m.Card].Room, cards[m.Card].Arms);
-                int now = RoomCount(r.Board), then = RoomCount(end);
-                plan.Goal += "   Rooms: " + now + (then != now ? " > " + then : "");
-                if (wantAtziri) plan.Note = (plan.Note == "" ? "Place the cards in numbered order" : plan.Note) + ". Lineage gems: check that monster level is 81+";
-            }
+            Board end = r.Board.Clone(); foreach (Move m in plan.Moves) Rules.Place(end, m.Cell, cards[m.Card].Room, cards[m.Card].Arms);
+            Buffer f = Spares(end);
+            plan.Goal = (mode == Mode.AtziriRush ? "Buffer: " + f.Spare + " of " + f.Need + " tiles" : plan.Goal) + "   Destabilisation: about " + f.Close + " on closing, " + f.Boss + " after a boss";
+            SetStatus(plan, r, cards);
+            if (cut) { plan.Status = "BOARD PARTLY HIDDEN"; plan.State = State.Unknown; }
             if (cut) plan.Note = "Some paths do not reach the entrance. If a tooltip covers them, move the mouse away";
             return plan;
+        }
+
+        /// <summary>How many tiles a closing takes, and how many spare tiles can go before the route is hit.</summary>
+        class Buffer { public int Tiles, Spare, Need, Close, Boss; }
+
+        /// <summary>
+        /// Destabilisation removes the ends of branches. Tiles that are not needed for the route shield it, so the best number of
+        /// spare tiles equals the loss after a boss: fewer and the route shrinks, more only adds rooms to clear and to lose.
+        /// </summary>
+        Buffer Spares(Board b)
+        {
+            int loops; bool[] seen = Reach(b, out loops), keep = new bool[81]; Buffer f = new Buffer(); int[] degree = new int[81]; bool[] on = new bool[81];
+            for (int i = 0; i < 81; i++) { on[i] = seen[i]; if (seen[i] && i != Rules.Start && b.Rooms[i] != Room.Architect && b.Rooms[i] != Room.Atziri) f.Tiles++; }
+            keep[Rules.Start] = true; Hold(b, seen, keep, Rules.Gate);
+            int goal = Array.IndexOf(b.Rooms, wantAtziri ? Room.RoyalAccess : Room.Architect); if (goal >= 0) Hold(b, seen, keep, goal);
+            for (int i = 0; i < 81; i++) for (int d = 0; d < 4; d++) if (on[i] && Rules.Joined(b, i, d)) degree[i]++;
+            bool again = true;
+            while (again) // peel off every branch that does not lead to a goal
+            {
+                again = false;
+                for (int i = 0; i < 81; i++)
+                {
+                    if (!on[i] || keep[i] || degree[i] > 1) continue;
+                    on[i] = false; again = true; f.Spare++;
+                    for (int d = 0; d < 4; d++) if (Rules.Joined(b, i, d)) degree[Rules.Step(i, d)]--;
+                }
+            }
+            f.Close = (int)Math.Ceiling(f.Tiles * CloseLoss); f.Boss = (int)Math.Ceiling(f.Tiles * BossLoss); f.Need = f.Boss; return f;
+        }
+
+        /// <summary>Marks the goal, or the path tile nearest to it while the route is not finished.</summary>
+        static void Hold(Board b, bool[] seen, bool[] keep, int goal)
+        {
+            if (seen[goal]) { keep[goal] = true; return; }
+            int best = -1, near = 99;
+            for (int i = 0; i < 81; i++)
+            {
+                if (!seen[i] || b.Rooms[i] != Room.Path) continue;
+                int d = Math.Abs(i % 9 - goal % 9) + Math.Abs(i / 9 - goal / 9); if (d < near) { near = d; best = i; }
+            }
+            if (best >= 0) keep[best] = true;
+        }
+
+        public const int RawRooms = 25;
+
+        /// <summary>Tells whether to keep building or to run the temple now. The Architect comes first: his death gives the Royal Access Chamber that opens the way to Atziri.</summary>
+        void SetStatus(Plan plan, Reading r, List<Card> cards)
+        {
+            Board b = r.Board.Clone(); foreach (Move m in plan.Moves) Rules.Place(b, m.Cell, cards[m.Card].Room, cards[m.Card].Arms);
+            int n = plan.Moves.Count, loops; string first = n == 0 ? "" : n == 1 ? "PLACE 1 CARD, THEN " : "PLACE " + n + " CARDS, THEN ";
+            if (mode == Mode.RawCurrency)
+            {
+                int rooms = RoomCount(b); bool full = rooms >= RawRooms; plan.State = n > 0 || !full ? State.Build : State.Ready;
+                plan.Status = first + (full ? "RUN: temple is ready" : "RUN and keep building") + " (" + rooms + " of about " + RawRooms + " rooms)"; return;
+            }
+            bool[] seen = Reach(b, out loops); int[] dist = Distance(b); int target = Array.IndexOf(b.Rooms, wantAtziri ? Room.RoyalAccess : Room.Architect);
+            if (target < 0) { plan.Status = "ARCHITECT NOT FOUND ON THE BOARD"; return; }
+            int left = Missing(b, target, seen, dist); if (wantAtziri) left = Math.Max(left, Missing(b, Rules.Gate, seen, dist));
+            string boss = wantAtziri ? "ATZIRI" : "THE ARCHITECT", step = wantAtziri ? "STEP 2 OF 2: " : "STEP 1 OF 2: ";
+            plan.State = left == 0 && n == 0 ? State.Ready : State.Build;
+            if (left == 0) 
+            {
+                plan.Status = step + first + "RUN AND KILL " + boss;
+                if (n > 0) return;
+                if (!wantAtziri) plan.Note = "The Architect gives Royal Access. Place it before you leave the temple console";
+                else plan.Note = "Kill only Atziri in this run. Lineage gems: check that monster level is 81+";
+                return;
+            }
+            plan.Status = step + first + (left < 99 ? "KEEP BUILDING: " + left + (left == 1 ? " tile" : " tiles") + " to " : "KEEP BUILDING: no free way to ") + (wantAtziri ? "Atziri" : "the Architect");
+            plan.Note = "Not ready yet: run the temple, leave without clearing, and come back for new cards";
         }
 
         /// <summary>Connected rooms, without paths and boss rooms.</summary>
@@ -182,7 +256,7 @@ namespace TempleOverlay
         // ---- rooms offered after killing the Architect ----
         void PlanRestricted(Reading r, Plan plan, bool access)
         {
-            plan.Goal = "Restricted rooms after the Architect";
+            plan.Goal = "Restricted rooms after the Architect"; plan.State = State.Build; plan.Status = access && mode == Mode.AtziriRush ? "PLACE ROYAL ACCESS: it opens the way to Atziri" : "PLACE A RESTRICTED ROOM";
             int card = -1;
             Room[] order = { Room.RoyalAccess, Room.CurrencyVault, Room.GemVault, Room.UniqueVault, Room.JiquaniVault, Room.TabletVault };
             foreach (Room want in order) if (card < 0) for (int c = 0; c < r.Cards.Count; c++) if (r.Cards[c].Room == want && card < 0) card = c;
@@ -195,7 +269,8 @@ namespace TempleOverlay
                     double v = dist[i] + (r.Cards[card].Room == Room.RoyalAccess ? up * 0.7 : 0);
                     if (v < best) { best = v; cell = i; }
                 }
-            string name = Rules.Name(r.Cards[card].Room);
+            string name = Rules.Name(r.Cards[card].Room); plan.Restricted = true;
+            if (cell < 0) plan.Pick = card;
             if (cell < 0) plan.Note = "Click the " + name + " card to see the best green tile";
             else { Move m = new Move(); m.Card = card; m.Cell = cell; plan.Moves.Add(m); plan.Note = "The marked tile is for " + name; }
         }
@@ -254,7 +329,7 @@ namespace TempleOverlay
 
         double Score(Board b) { return mode == Mode.AtziriRush ? Rush(b) : Raw(b, -1); }
 
-        // ---- mode 1: shortest way to the bosses, as few rooms as possible ----
+        // ---- mode 1: shortest way to the bosses, with just enough spare tiles to survive destabilisation ----
         double Rush(Board b)
         {
             int loops; bool[] seen = Reach(b, out loops); int[] dist = Distance(b); double s = 0;
@@ -270,12 +345,9 @@ namespace TempleOverlay
                 s -= 3 * Missing(b, Rules.Gate, seen, dist); // grow towards Atziri at the same time
             }
             s -= 2 * loops;
-            for (int i = 0; i < 81; i++)
-            {
-                if (!seen[i]) continue;
-                // half of the rooms must be cleared to open a boss door, so rooms cost time
-                if (b.Rooms[i] == Room.Path) s -= 0.2; else if (FillRooms && b.Rooms[i] <= Room.Vault) s += 1; else if (b.Rooms[i] < Room.Vault) s -= 1.5; else if (b.Rooms[i] == Room.Vault) s -= 0.5;
-            }
+            Buffer f = Spares(b); s -= 2.5 * Math.Max(0, f.Need - f.Spare) + 2 * Math.Max(0, f.Spare - f.Need);
+            // half of the rooms must be cleared to open a boss door, so rooms cost time and paths do not
+            for (int i = 0; i < 81; i++) if (seen[i]) s -= b.Rooms[i] == Room.Path ? 0.1 : b.Rooms[i] < Room.Vault ? 0.4 : b.Rooms[i] == Room.Vault ? 0.2 : 0;
             return s;
         }
 
