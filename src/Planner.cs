@@ -17,6 +17,7 @@ namespace TempleOverlay
         public State State;
         public string Goal = "";
         public string Note = "";
+        public string Level = "";       // reminder for temple level 81, the console does not show the level
         public bool Forced; // nothing helps, but one card must be placed
         public int Pick = -1; // restricted card to click first: the game shows its tiles only after the click
         public bool Restricted;
@@ -94,13 +95,13 @@ namespace TempleOverlay
             if (r.Has(MedalKind.Puhuarte) != null && onTable > 0 && (plan.Forced || best.M.Count == 0)) plan.Note = "Weak cards. Use Puhuarte's Medallion to reroll them";
             int loops; bool[] linked = Reach(r.Board, out loops); bool cut = false;
             for (int i = 0; i < 81; i++) cut |= r.Board.Rooms[i] == Room.Path && !linked[i];
-            TagMedals(r, plan, false);
             Board end = r.Board.Clone(); foreach (Move m in plan.Moves) Rules.Place(end, m.Cell, cards[m.Card].Room, cards[m.Card].Arms);
             Buffer f = Spares(end);
             plan.Goal = (mode == Mode.AtziriRush ? "Buffer: " + f.Spare + " of " + f.Need + " tiles" : plan.Goal) + "   Destabilisation: about " + f.Close + " on closing, " + f.Boss + " after a boss";
             SetStatus(plan, r, cards);
             if (cut) { plan.Status = "BOARD PARTLY HIDDEN"; plan.State = State.Unknown; }
             if (cut) plan.Note = "Some paths do not reach the entrance. If a tooltip covers them, move the mouse away";
+            TagMedals(r, plan, false);
             return plan;
         }
 
@@ -181,6 +182,7 @@ namespace TempleOverlay
             if (target < 0) { plan.Status = "ARCHITECT NOT FOUND ON THE BOARD"; return; }
             int left = Missing(b, target, seen, dist), door = wantAtziri ? Missing(b, Rules.Gate, seen, dist) : 0;
             string step = wantAtziri ? "STEP 2 OF 2: " : "STEP 1 OF 2: "; plan.Target = target;
+            if (wantAtziri) plan.Level = TreePlan.LevelLine;
             AddRoute(plan, b, target, seen, dist); if (wantAtziri) AddRoute(plan, b, Rules.Gate, seen, dist);
             plan.State = left + door == 0 && n == 0 ? State.Ready : State.Build;
             if (left + door == 0)
@@ -188,7 +190,7 @@ namespace TempleOverlay
                 plan.Status = step + first + (wantAtziri ? "RUN: ROYAL ACCESS, THEN ATZIRI" : "RUN AND KILL THE ARCHITECT");
                 if (n > 0) return;
                 if (!wantAtziri) plan.Note = "The Architect gives Royal Access. Place it before you leave the temple console";
-                else plan.Note = "Complete Royal Access first, it unlocks Atziri. Lineage gems: check that monster level is 81+";
+                else plan.Note = "Complete Royal Access first, it unlocks Atziri";
                 return;
             }
             List<string> to = new List<string>();
@@ -268,7 +270,8 @@ namespace TempleOverlay
                         break;
                     case MedalKind.Juatalotli:
                         if (locked) break;
-                        m.Cell = raw ? First(b, Room.Spymaster, Room.Commander, Room.Legion) : First(b, Room.RoyalAccess);
+                        if (!raw && plan.State != State.Ready) { if (plan.Status.Contains("RUN")) m.Tag = "after cards"; break; } // worth it only right before a boss
+                        m.Cell = raw ? First(b, Room.Spymaster, Room.Commander, Room.Legion) : DoorEnd(b);
                         if (m.Cell >= 0) { m.Tag = "lock"; locked = true; }
                         break;
                     case MedalKind.Quipolatl:
@@ -289,6 +292,18 @@ namespace TempleOverlay
                     case MedalKind.Zantipi: if (raw) m.Tag = "use"; break;
                 }
             }
+        }
+
+        /// <summary>The connected tile nearest to Atziri's door. The game doesn't let you lock Royal Access, and the door never moves, so this tile is worth keeping.</summary>
+        static int DoorEnd(Board b)
+        {
+            int loops, best = -1, near = 99; bool[] seen = Reach(b, out loops);
+            for (int i = 0; i < 81; i++)
+            {
+                if (!seen[i] || i == Rules.Start || b.Rooms[i] >= Room.Architect) continue;
+                int d = Math.Abs(i % 9 - Rules.Gate % 9) + i / 9; if (d < near) { near = d; best = i; }
+            }
+            return best;
         }
 
         static string Key(Board b, int used)

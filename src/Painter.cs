@@ -52,10 +52,11 @@ namespace TempleOverlay
         /// <summary>The box at the top: what to do now, then the mode and the details.</summary>
         void Status(Graphics g, int w, int h, Plan plan, string title, string text)
         {
-            double k = h / 1080.0, bw = Math.Max(Width(g, plan.Status, 21 * k, true), Math.Max(Width(g, title, 15 * k, true), Width(g, text, 15 * k, false))) + 40 * k, x = (w - bw) / 2;
+            double k = h / 1080.0, gap = plan.Level == "" ? 21 * k : 18.5 * k, bw = Math.Max(Width(g, plan.Status, 21 * k, true), Math.Max(Width(g, title, 15 * k, true), Math.Max(Width(g, text, 15 * k, false), Width(g, plan.Level, 15 * k, false)))) + 40 * k, x = (w - bw) / 2, bh = (plan.Level == "" ? 78 : 90) * k;
             Color c = plan.State == State.Ready ? tint[2] : plan.State == State.Build ? tint[4] : soft;
-            Box(g, x, 60 * k, bw, 78 * k); using (Brush b = new SolidBrush(c)) g.FillRectangle(b, (float)x, (float)(60 * k), (float)(6 * k), (float)(78 * k));
-            Text(g, plan.Status, x + 20 * k, 64 * k, 21 * k, true, c); Text(g, title, x + 20 * k, 93 * k, 15 * k, true, gold); Text(g, text, x + 20 * k, 114 * k, 15 * k, false, soft);
+            Box(g, x, 60 * k, bw, bh); using (Brush b = new SolidBrush(c)) g.FillRectangle(b, (float)x, (float)(60 * k), (float)(6 * k), (float)bh);
+            Text(g, plan.Status, x + 20 * k, 64 * k, 21 * k, true, c); Text(g, title, x + 20 * k, 90 * k, 15 * k, true, gold); Text(g, text, x + 20 * k, 90 * k + gap, 15 * k, false, soft);
+            if (plan.Level != "") Text(g, plan.Level, x + 20 * k, 90 * k + 2 * gap, 15 * k, false, tint[2]);
         }
 
         public void Advice(Graphics g, int w, int h, Reading r, Plan plan, Mode mode)
@@ -102,8 +103,8 @@ namespace TempleOverlay
                 Badge(g, p.X - 26 * k, p.Y - 20 * k, 13 * k, s, c); Badge(g, m.Pos.X - 34 * k, m.Pos.Y - 34 * k, 13 * k, s, c);
             }
             string keys = "F refresh   Alt+F hide   Alt+T switch mode   Alt+G tree and master"; double kw = Width(g, keys, 15 * k, false);
-            using (Brush b = new SolidBrush(dark)) g.FillRectangle(b, (float)((w - kw) / 2 - 8 * k), (float)(140 * k), (float)(kw + 16 * k), (float)(24 * k));
-            Text(g, keys, (w - kw) / 2, 142 * k, 15 * k, false, dim);
+            using (Brush b = new SolidBrush(dark)) g.FillRectangle(b, (float)((w - kw) / 2 - 8 * k), (float)((plan.Level == "" ? 140 : 151) * k), (float)(kw + 16 * k), (float)(24 * k));
+            Text(g, keys, (w - kw) / 2, (plan.Level == "" ? 142 : 153) * k, 15 * k, false, dim);
         }
 
         static PointF At(string id, double x, double y, double s)
@@ -137,16 +138,21 @@ namespace TempleOverlay
                 using (Pen p = new Pen(c, (float)(3 * s))) { float r = (float)((n.Big ? 30 : 17) * s); g.DrawEllipse(p, a.X - r, a.Y - r, 2 * r, 2 * r); }
                 if (n.Big) Badge(g, a.X + 25 * s, a.Y + 25 * s, 14 * s, (i + 1).ToString(), c); else Badge(g, a.X, a.Y, 13 * s, (i + 1).ToString(), c);
                 if (!n.Big) continue;
-                double yy = ly + row++ * 29.5 * k; Text(g, (i + 1).ToString(), lx, yy, 17 * k, true, c); Text(g, n.Name, lx + 30 * k, yy, 17 * k, true, soft);
+                double yy = ly + row++ * 24.5 * k; Text(g, (i + 1).ToString(), lx, yy, 17 * k, true, c); Text(g, n.Name, lx + 30 * k, yy, 17 * k, true, soft);
                 Text(g, TreePlan.Why(n.Id), lx + 250 * k, yy + 1 * k, 15 * k, n.Id == "6151", n.Id == "6151" ? tint[2] : dim);
             }
-            ly += row * 29.5 * k + 12 * k;
-            Text(g, "Master: " + TreePlan.Master, lx, ly, 22 * k, true, gold); ly += 32 * k;
-            foreach (string m in TreePlan.MasterNodes(mode))
-            {
-                string[] f = m.Split('|'); Text(g, f[0], lx, ly, 17 * k, true, tint[2]); Text(g, f[1], lx + 250 * k, ly + 1 * k, 15 * k, false, dim); ly += 27 * k;
-            }
-            using (Font f = F(14 * k, false)) using (Brush b = new SolidBrush(dim)) g.DrawString(TreePlan.MasterNote, f, b, new RectangleF((float)lx, (float)(ly + 4 * k), (float)(side - 30 * k), (float)(50 * k)));
+            ly += row * 24.5 * k + 8 * k;
+            Text(g, "Master: " + TreePlan.Master, lx, ly, 22 * k, true, gold); ly = List(g, TreePlan.MasterNodes(mode), lx, ly + 30 * k, k);
+            using (Font f = F(14 * k, false)) using (Brush b = new SolidBrush(dim)) g.DrawString(TreePlan.MasterNote, f, b, new RectangleF((float)lx, (float)(ly + 2 * k), (float)(side - 30 * k), (float)(40 * k)));
+            ly += 44 * k; Text(g, "Temple level 81", lx, ly, 22 * k, true, gold); ly = List(g, TreePlan.Level, lx, ly + 30 * k, k);
+            using (Font f = F(14 * k, false)) using (Brush b = new SolidBrush(dim)) g.DrawString(TreePlan.LevelNote, f, b, new RectangleF((float)lx, (float)(ly + 2 * k), (float)(side - 30 * k), (float)(40 * k)));
+        }
+
+        /// <summary>Draws "name|detail" rows and returns the y below them.</summary>
+        static double List(Graphics g, string[] rows, double x, double y, double k)
+        {
+            foreach (string m in rows) { string[] f = m.Split('|'); Text(g, f[0], x, y, 17 * k, true, tint[2]); Text(g, f[1], x + 250 * k, y + 1 * k, 15 * k, false, dim); y += 24 * k; }
+            return y;
         }
     }
 }

@@ -61,6 +61,18 @@ Collects loot bonuses. The fourth room of a kind gives half the bonus and the fi
 
 ![Tree in raw currency mode](docs/tree-raw.jpg)
 
+## Temple level 81
+
+The overlay shows a reminder in step 2 of Atziri rush, and the full list under **Alt+G**:
+
+1. Collect crystals only on maps of area level 80 or higher: T15 irradiated or T16. A plain T15 is level 79.
+2. Spend older crystals first, down to 0, so that crystals from lower maps don't mix in.
+3. Take Training and Preparation on the temple tree. It gives +1 temple area level.
+4. Enter from the Vaal Ruins on the Atlas, with the map device. Don't use the portal inside a map or the waypoint.
+5. Check the monster level once you are inside. If it shows 80, use crystals from level 81 maps (T16 irradiated).
+
+GGG confirms only that the temple level [comes from the areas where you collected the crystals](https://www.pathofexile.com/forum/view-thread/3931686), and that Training and Preparation adds 1. The rest comes from [player](https://www.pathofexile.com/forum/view-thread/3955373) [reports](https://www.pathofexile.com/forum/view-thread/3962552), mostly from before patch 0.5.4b, which [fixed temples created at the wrong level](https://www.pathofexile.com/forum/view-thread/3980516). Those reports don't fully agree, so this list doesn't guarantee 81. No source confirms that lineage gems need level 81.
+
 ## Medallions
 
 The program reads the medallions in the panel on the right. The label says what to do. A letter (A, B, C) marks the room to use the medallion on.
@@ -70,7 +82,7 @@ The program reads the medallions in the panel on the right. The label says what 
 | Medallion | In-game effect | Advice |
 | --- | --- | --- |
 | Uromoti | Adds the room shown on it | Gets a number like a card when it clearly helps |
-| Juatalotli | Prevents the next destabilisation of a room | Mode 1: Royal Access. Mode 2: Spymaster, then Commander or Legion |
+| Juatalotli | Prevents the next destabilisation of a room. Doesn't work on Royal Access | Mode 1: the tile at Atziri's door, right before you run the temple for a boss. Mode 2: Spymaster, then Commander or Legion |
 | Quipolatl | +1 room tier, does not stack | Mode 2: the room that gains the most |
 | Puhuarte | Rerolls the room cards, except restricted ones | When no card helps |
 | Hayoxi | Rerolls a restricted room | Mode 2: Tablet Vault or Jiquani's Vault |
@@ -87,7 +99,7 @@ The program reads the medallions in the panel on the right. The label says what 
 - The bonus weights in mode 2 are assumptions, not GGG data. The room connection rules come from the [sulozor planner](https://sulozor.github.io/#/atziri-temple).
 - The destabilisation numbers are estimates from players and planners. GGG doesn't publish them.
 - Some special rooms, such as the Extraction Chamber, have no icon in the program. It treats them as rooms that join only paths and other special rooms.
-- The console doesn't show the temple level, so the program can't read it. The goal of 81 for lineage gems is a player report, not GGG data.
+- The console doesn't show the temple level, so the program can't read it. See [Temple level 81](#temple-level-81).
 - HDR or exclusive fullscreen may give a black picture and no reading.
 - Room and tree images belong to Grinding Gear Games. This project is not affiliated with them.
 

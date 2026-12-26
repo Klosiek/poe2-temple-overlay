@@ -72,6 +72,14 @@ namespace TempleOverlay
                 "Long Days|20% more chance of extra content",
                 m == Mode.AtziriRush ? "Untold Histories|35% more lineage supports" : "Keen Appraisal|50% more exceptional items" };
         }
+        // Temple level 81. GGG only says that the level comes from the areas where the crystals were collected; the rest is player reports.
+        public const string LevelLine = "Level 81: crystals from level 80+ maps, enter from the Vaal Ruins on the Atlas. Details: Alt+G";
+        public static readonly string[] Level = {
+            "Crystals|only from level 80+ maps: T15 irradiated or T16",
+            "Older crystals|spend them first, down to 0",
+            "Entrance|Vaal Ruins on the Atlas, not a map portal or waypoint",
+            "Atlas tree|Training and Preparation (point 2)" };
+        public const string LevelNote = "Check the monster level once you are inside. If it shows 80, use crystals from level 81 maps (T16 irradiated). Based on player reports.";
         public const string MasterNote = "The master works on the maps that give you crystals. Its effect inside the temple is unconfirmed.";
     }
 }
