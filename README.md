@@ -94,6 +94,7 @@ The program reads the medallions in the panel on the right. The label says what 
 ## Limitations
 
 - Don't cover the board with the mouse or a tooltip. The program sees covered tiles as empty.
+- The Sacrifice Room card isn't a room to place. It destroys a room and upgrades the Sacrificial Chamber. In Atziri rush the overlay always skips it. In raw currency it marks a room with **S** only when losing that room costs less than the upgrade gives. Which rooms the game accepts is not confirmed, so check the highlighted tiles after you click the card.
 - It doesn't read the roman numerals for room tiers. It works tiers out from the connected rooms.
 - It doesn't read your crystal and medallion caps. Check them yourself before you use Xopec or Azcapa.
 - The bonus weights in mode 2 are assumptions, not GGG data.

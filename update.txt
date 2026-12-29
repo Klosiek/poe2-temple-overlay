@@ -1,4 +1,3 @@
-1.3.6
-66ccb5a387014d784516c89e5c4b7e9fb8e0839ba63dcea0b07f980fe19aee34
-- A room that the game draws without an icon was read as a path, so the plan put rooms next to it where the game refuses them. Fixed.
-- The Dynamo now goes only next to an open side of a path, as in the game.
+1.3.7
+1f725348832bdbc37c8f6085a2eeaa5240149a8c78d48e00f0db27ef19019fdf
+- Sacrifice Room is no longer treated as a room to place. Atziri rush skips the card. Raw currency marks the room worth destroying with S, if there is one.

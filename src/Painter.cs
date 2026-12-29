@@ -80,7 +80,7 @@ namespace TempleOverlay
             for (int i = 0; i < r.Cards.Count; i++)
             {
                 if (plan.Moves.Exists(delegate(Move m) { return m.Card == i; })) continue;
-                Card c = r.Cards[i]; bool pick = i == plan.Pick; string s = c.Room == Room.Empty ? "not recognised" : pick ? "click this card" : plan.Restricted ? "not now" : "skip";
+                Card c = r.Cards[i]; bool pick = i == plan.Pick; string s = c.Room == Room.Empty ? "not recognised" : pick ? "click this card" : plan.Restricted ? "not now" : i == plan.Sacrifice ? "destroy room S" : "skip";
                 if (pick)
                 {
                     using (Pen e = new Pen(tint[2], (float)(4 * k))) g.DrawPolygon(e, Diamond(c.Pos, k, 1.08));
@@ -89,6 +89,12 @@ namespace TempleOverlay
                  double tw = Width(g, s, 15 * k, true);
                 using (Brush b = new SolidBrush(dark)) g.FillRectangle(b, (float)(c.Pos.X - tw / 2 - 6 * k), (float)(c.Pos.Y + 22 * k), (float)(tw + 12 * k), (float)(22 * k));
                 Text(g, s, c.Pos.X - tw / 2, c.Pos.Y + 23 * k, 15 * k, true, pick ? tint[2] : dim);
+            }
+            if (plan.Victim >= 0)
+            {
+                PointF p = r.Cell(plan.Victim); Color c = Color.FromArgb(255, 90, 90);
+                using (Pen e = new Pen(c, (float)(4 * k))) { e.DashStyle = DashStyle.Dash; g.DrawPolygon(e, Diamond(p, k, 1.0)); }
+                Badge(g, p.X - 26 * k, p.Y - 20 * k, 13 * k, "S", c);
             }
             char letter = 'A';
             foreach (Medal m in r.Medals)

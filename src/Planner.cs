@@ -26,6 +26,7 @@ namespace TempleOverlay
         public List<int> Route = new List<int>(); // empty tiles that still need a path
         public int Target = -1;                   // the boss or Royal Access that the route leads to
         public double Before, After;
+        public int Sacrifice = -1, Victim = -1;   // Sacrifice Room card and the room to destroy with it
     }
 
     class Planner
@@ -86,7 +87,7 @@ namespace TempleOverlay
             if (r.Has(MedalKind.Puhuarte) != null && onTable > 0 && plan.Weak) plan.Note = "Weak cards. Use Puhuarte's Medallion to reroll them";
             Buffer f = Spares(Result(r.Board, plan.Moves, cards));
             plan.Goal = (mode == Mode.AtziriRush ? "Buffer: " + f.Spare + " of " + f.Need + " tiles" : plan.Goal) + "   Destabilisation: about " + f.Close + " on closing, " + f.Boss + " after a boss";
-            SetStatus(plan, r, cards);
+            SetStatus(plan, r, cards); if (mode == Mode.RawCurrency) PickVictim(plan, Result(r.Board, plan.Moves, cards));
             if (cut) { plan.Status = "BOARD PARTLY HIDDEN"; plan.State = State.Unknown; }
             if (cut) plan.Note = "Some paths do not reach the entrance. If a tooltip covers them, move the mouse away";
             TagMedals(r, plan, false);
@@ -287,6 +288,21 @@ namespace TempleOverlay
                 int used = 0; foreach (Move m in rest) used |= 1 << m.Card;
                 double s = Score(b) - MedalCost(used); if (s >= plan.After - 1e-6) { plan.Moves = rest; plan.After = s; }
             }
+        }
+
+        /// <summary>The Sacrifice Room card isn't placed: it destroys a room and upgrades the Sacrificial Chamber. Finds a room that is worth less than the upgrade.</summary>
+        void PickVictim(Plan plan, Board b)
+        {
+            int card = plan.Cards.FindIndex(delegate(Card c) { return c.Room == Room.Sacrifice; }), altar = Array.IndexOf(b.Rooms, Room.Sacrificial); bool[] seen = Reach(b);
+            if (card < 0 || altar < 0 || !seen[altar]) return;
+            double best = Raw(b, -1) + 0.5; int rooms = RoomCount(b);
+            for (int i = 0; i < 81; i++)
+            {
+                if (i == altar || !seen[i] || b.Rooms[i] < Room.Garrison || b.Rooms[i] > Room.Vault) continue;
+                Board c = b.Clone(); c.Rooms[i] = Room.Empty; Rules.Transform(c); if (!Reach(c)[altar] || RoomCount(c) < rooms - 1) continue; // nothing else may be cut off
+                double v = Raw(c, altar); if (v > best) { best = v; plan.Victim = i; plan.Sacrifice = card; }
+            }
+            if (plan.Victim >= 0 && plan.State != State.Unknown) plan.Note = (plan.Moves.Count > 0 ? "Place the numbered cards, then use" : "Use") + " Sacrifice Room on the room marked S";
         }
 
         /// <summary>A medallion room is kept for later unless it clearly pays.</summary>

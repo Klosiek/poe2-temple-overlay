@@ -361,6 +361,18 @@ namespace TempleOverlay
             return wall < 30 && floor > 5 ? text ? 0 : 1 : wall > 40 && wall < 80 ? -1 : 0;
         }
 
+        /// <summary>The Sacrifice Room card is a red dagger on a red tile. Its red is twice as strong as its green, every other card stays below 1.35.</summary>
+        bool IsSacrifice(Img s, PointF c)
+        {
+            double red = 0, green = 0; int w = (int)(44 * k), h = (int)(37 * k);
+            for (int y = -h; y <= h; y += 2) for (int x = -w; x <= w; x += 2)
+                {
+                    if (Math.Abs(x) * h + Math.Abs(y) * w > w * h) continue;
+                    float[] p = s.Mean(c.X + x, c.Y + y, 0); red += p[0]; green += p[1];
+                }
+            return red > green * 1.6;
+        }
+
         /// <summary>1 to 6 cards, evenly spaced and centred; the panel can be expanded or collapsed to one column.</summary>
         void ReadCards(Img s, Reading res)
         {
@@ -385,6 +397,7 @@ namespace TempleOverlay
             }
             foreach (Card c in best)
             {
+                if (IsSacrifice(s, c.Pos)) { c.Room = Room.Sacrifice; res.Cards.Add(c); continue; }
                 float score; c.Room = Identify(s, c.Pos.X, c.Pos.Y, (int)(5 * k), 0.5f, out score);
                 if (c.Room == Room.Empty)
                 {

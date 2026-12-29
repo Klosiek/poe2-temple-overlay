@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace TempleOverlay
 {
-    enum Room { Empty, Path, Garrison, Transcendent, Legion, Commander, Armoury, Smithy, Generator, Synthflesh, Surgeon, Spymaster, Golem, Alchemy, Thaumaturge, Corruption, Sacrificial, Vault, Architect, RoyalAccess, CurrencyVault, TabletVault, GemVault, UniqueVault, JiquaniVault, Atziri, Other } // Other: a room without an icon here, such as the Extraction Chamber
+    enum Room { Empty, Path, Garrison, Transcendent, Legion, Commander, Armoury, Smithy, Generator, Synthflesh, Surgeon, Spymaster, Golem, Alchemy, Thaumaturge, Corruption, Sacrificial, Vault, Architect, RoyalAccess, CurrencyVault, TabletVault, GemVault, UniqueVault, JiquaniVault, Atziri, Other, Sacrifice } // Other: a room without an icon here, such as the Extraction Chamber. Sacrifice: a card only, it destroys a room to upgrade the Sacrificial Chamber
 
     class Board
     {
@@ -26,9 +26,9 @@ namespace TempleOverlay
         public const int Start = 76;   // tile above the entrance
         public const int Gate = 4;     // tile next to Atziri's chamber
         public static readonly Room[] Drawable;
-        static readonly string[] icon = { "", "", "G", "TB", "LB", "C", "A", "S", "D", "Y", "F", "X", "W", "L", "T", "R", "Z", "V", "AR", "RA", "V1", "V2", "V3", "V4", "V5", "AT", "" };
-        static readonly string[] name = { "?", "Path", "Garrison", "Transcendent", "Legion", "Commander", "Armoury", "Smithy", "Generator", "Synthflesh", "Flesh Surgeon", "Spymaster", "Golem Works", "Alchemy Lab", "Thaumaturge", "Corruption", "Sacrificial", "Sealed Vault", "Architect", "Royal Access", "Kishara's Vault", "Tablet Vault", "Vault of Reverence", "Ancient Reliquary Vault", "Jiquani's Vault", "Atziri", "Special room" };
-        static readonly bool[,] pair = new bool[27, 27];
+        static readonly string[] icon = { "", "", "G", "TB", "LB", "C", "A", "S", "D", "Y", "F", "X", "W", "L", "T", "R", "Z", "V", "AR", "RA", "V1", "V2", "V3", "V4", "V5", "AT", "", "" };
+        static readonly string[] name = { "?", "Path", "Garrison", "Transcendent", "Legion", "Commander", "Armoury", "Smithy", "Generator", "Synthflesh", "Flesh Surgeon", "Spymaster", "Golem Works", "Alchemy Lab", "Thaumaturge", "Corruption", "Sacrificial", "Sealed Vault", "Architect", "Royal Access", "Kishara's Vault", "Tablet Vault", "Vault of Reverence", "Ancient Reliquary Vault", "Jiquani's Vault", "Atziri", "Special room", "Sacrifice Room" };
+        static readonly bool[,] pair = new bool[28, 28];
 
         static Rules()
         {
@@ -109,7 +109,7 @@ namespace TempleOverlay
 
         public static bool CanPlace(Board b, int i, Room r, int arms)
         {
-            if (b.Rooms[i] != Room.Empty) return false;
+            if (b.Rooms[i] != Room.Empty || r == Room.Sacrifice) return false;
             if (IsRestricted(r)) return b.Green[i];
             if (r == Room.Path)
             {
