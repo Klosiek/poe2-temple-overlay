@@ -1,7 +1,4 @@
-1.3.5
-2560ed38edc6e1b39cb55c0d7cb59a46f33ca390696fea59ce8b370bbd7e7253
-- Room connections checked again. The overlay now reads from the screen which rooms really join, instead of guessing.
-- The plan finishes the way to the Architect, or to Royal Access and Atziri, in many cases where it used to stop one or two tiles short.
-- Correct number of missing tiles, and a note when the last tile needs a room instead of a path.
-- Better tile for Royal Access: it no longer blocks the way to Atziri's door.
-- A card held over the board is no longer read as placed, and dark or bright screens are read correctly.
+1.3.6
+66ccb5a387014d784516c89e5c4b7e9fb8e0839ba63dcea0b07f980fe19aee34
+- A room that the game draws without an icon was read as a path, so the plan put rooms next to it where the game refuses them. Fixed.
+- The Dynamo now goes only next to an open side of a path, as in the game.

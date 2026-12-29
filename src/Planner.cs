@@ -174,7 +174,7 @@ namespace TempleOverlay
         /// </summary>
         static Card Selected(Board b, List<Card> cards)
         {
-            Card best = null; double top = 0.85;
+            Card best = null; double top = 0.6;
             foreach (Card c in cards)
             {
                 if (c.Room == Room.Empty) continue;
@@ -258,7 +258,7 @@ namespace TempleOverlay
             plan.Status = step + first + "KEEP BUILDING: " + text;
             if (plan.Weak && onTable > 0 && (forced || r.Has(MedalKind.Puhuarte) != null)) return; // the note already says what to do with weak cards
             if (need.Route.Count == 0) plan.Note = "Destabilisation removes rooms and can open the way. Run the temple and come back for new cards";
-            else plan.Note = (need.Total == 1 ? "The dashed tile is still missing" + (need.Room ? ", it needs a room, not a path" : "") : "Dashed tiles are still missing" + (need.Room ? ", one of them needs a room, not a path" : "")) + ". Run the temple, leave without clearing, and come back for new cards";
+            else plan.Note = (need.Total == 1 ? "The dashed tile is still missing" + (need.Room ? ", it needs a room (not a Dynamo or Sealed Vault)" : "") : "Dashed tiles are still missing" + (need.Room ? ", one of them needs a room (not a Dynamo or Sealed Vault)" : "")) + ". Run the temple, leave without clearing, and come back for new cards";
         }
 
         /// <summary>Connected rooms, without paths and boss rooms.</summary>

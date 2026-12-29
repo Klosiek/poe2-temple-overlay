@@ -121,6 +121,12 @@ namespace TempleOverlay
                 return false;
             }
             if (r == Room.Sacrificial) foreach (Room q in b.Rooms) if (q == Room.Sacrificial) return false;
+            if (r == Room.Generator || r == Room.Vault)
+            {
+                // the game allowed the Dynamo only at open sides of paths; the Sealed Vault is treated the same way to be safe
+                for (int d = 0; d < 4; d++) { int j = Step(i, d); if (j >= 0 && b.Rooms[j] == Room.Path && (b.Arms[j] >> (d + 2) % 4 & 1) == 1) return true; }
+                return false;
+            }
             if (Has(b, i, Room.Path)) return true;
             switch (r)
             {
@@ -139,7 +145,7 @@ namespace TempleOverlay
                 case Room.Corruption: return Has(b, i, Room.Sacrificial) || Has(b, i, Room.Thaumaturge);
                 case Room.Sacrificial: return Has(b, i, Room.Generator) || Has(b, i, Room.Corruption) || Has(b, i, Room.Thaumaturge);
             }
-            return false; // Generator and Sealed Vault need a path
+            return false;
         }
 
         /// <summary>Garrison changes type next to a Spymaster or a Synthflesh Lab.</summary>

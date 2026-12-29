@@ -255,7 +255,7 @@ namespace TempleOverlay
             if (glow > 6 && m[0] <= m[2] + 4.5) { res.Board.Green[i] = true; return; }
             if (m[0] > m[2] + 4.5 && m[0] > 15)
             {
-                if (HasIcon(s, c.X, c.Y)) { res.Board.Rooms[i] = Room.Other; return; }
+                if (HasIcon(s, c.X, c.Y) || HasFrame(s, c.X, c.Y)) { res.Board.Rooms[i] = Room.Other; return; }
                 res.Board.Rooms[i] = Room.Path; if (glow > 6) lit.Add(i);
                 res.Board.Arms[i] = ReadArms(s, c.X, c.Y);
             }
@@ -271,6 +271,18 @@ namespace TempleOverlay
                     float[] c = s.Mean(cx + x, cy + y, 0); double v = (c[0] + c[1] + c[2]) / 3; sum += v; square += v * v; n++;
                 }
             return Math.Sqrt(Math.Max(0, square / n - sum * sum / n / n)) > 26; // paths up to 19, icons from 33
+        }
+
+        /// <summary>Every room has gold in all four corners of its tile, a path never has. Finds rooms that the game draws without an icon.</summary>
+        bool HasFrame(Img s, double cx, double cy)
+        {
+            for (int d = 0; d < 4; d++)
+            {
+                double x = cx + (d % 2 == 0 ? 41.3 * (1 - d) : 0) * k, y = cy + (d % 2 == 1 ? 34.6 * (2 - d) : 0) * k, best = 0; int r = (int)Math.Ceiling(3 * k);
+                for (int v = -r; v <= r; v++) for (int u = -r; u <= r; u++) { float[] c = s.Mean(x + u, y + v, 0); if (c[1] <= c[0] + 3) best = Math.Max(best, Gold(c)); } // green is the frame of a highlighted tile
+                if (best < 45) return false; // paths up to 25, rooms from 60
+            }
+            return true;
         }
 
         static float Gold(float[] c) { return (c[0] + c[1]) / 2 - c[2] * 0.6f; }

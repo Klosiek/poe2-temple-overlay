@@ -105,9 +105,10 @@ The program reads the medallions in the panel on the right. The label says what 
   - Legion Barracks joins Spymaster (seen) and Armoury (data). Transcendent Barracks joins Synthflesh (seen) and Commander (data).
   - Smithy joins Armoury and Golem Works (seen). Alchemy Lab joins Armoury and Thaumaturge (data).
   - Synthflesh joins Flesh Surgeon (data). Thaumaturge, Sacrificial, Corruption and Generator join each other, except Generator with Corruption (data).
+  - A Dynamo goes only next to an open side of a path (seen). The Sealed Vault is treated the same way (assumption). Armoury and Smithy also fit at a closed side (seen), and so do other rooms in the plan (assumption).
   - Sealed Vault joins only paths, the Architect and reward rooms (Royal Access seen, the rest data).
 - The destabilisation numbers are estimates from players and planners. GGG doesn't publish them.
-- Some special rooms, such as the Extraction Chamber, have no icon in the program. It treats them as rooms that join only paths and other special rooms.
+- Some special rooms, such as the Extraction Chamber, have no icon in the program, and the game draws some rooms without any icon. It treats them as rooms that join only paths and other special rooms.
 - The console doesn't show the temple level, so the program can't read it. See [Temple level 81](#temple-level-81).
 - HDR or exclusive fullscreen may give a black picture and no reading.
 - Room and tree images belong to Grinding Gear Games. This project is not affiliated with them.
